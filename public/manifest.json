@@ -1,7 +1,7 @@
 {
   "short_name": "Teacher's Corner",
-  "name": "Teacher's Corner",
-  "description": "Admin management tool for Teacher's Corner",
+  "name": "Teacher's Corner – Kishoreganj Tuition",
+  "description": "Find verified home tutors in Kishoreganj for Class 1–12, HSC & admission with Teacher's Corner.",
   "icons": [
     {
       "src": "https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/graduation-cap.svg",
@@ -16,8 +16,8 @@
       "purpose": "any maskable"
     }
   ],
-  "start_url": ".",
+  "start_url": "/",
   "display": "standalone",
-  "theme_color": "#312e81",
-  "background_color": "#f9fafb"
+  "theme_color": "#059669",
+  "background_color": "#fdfdfd"
 }

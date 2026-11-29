@@ -1,2 +1,3 @@
 /api/otp/send /.netlify/functions/send-otp 200!
+/sitemap.xml /.netlify/functions/sitemap 200!
 /* /index.html 200

@@ -388,3 +388,96 @@ export const TestimonialsAndFaqSection: React.FC = () => {
     </section>
   );
 };
+
+const KISHOREGANJ_AREAS = [
+  { bn: "খরমপট্টি", en: "Khorompotti", note: "সদর ও মূল আবাসিক এলাকা" },
+  { bn: "গাইটাল", en: "Gaital", note: "শিক্ষক পাড়া ও আবাসিক এলাকা" },
+  { bn: "নগুয়া", en: "Nagua", note: "নগুয়া বটতলা ও সংলগ্ন এলাকা" },
+  { bn: "বত্রিশ", en: "Botrish", note: "মণিপুরঘাট ও বত্রিশ রোড" },
+  { bn: "আলোর মেলা", en: "Alor Mela", note: "কলেজ ও স্কুল সংলগ্ন এলাকা" },
+  { bn: "স্টেশন রোড", en: "Station Road", note: "কিশোরগঞ্জ রেলওয়ে স্টেশন" },
+  { bn: "উকিলপাড়া ও চরশোলাকিয়া", en: "Ukilpara & Sholakia", note: "শহরের কেন্দ্রস্থল" },
+  { bn: "মেডিক্যাল ও গুরুদয়াল এলাকা", en: "SSMC & Gurudayal", note: "ক্যাম্পাস সংলগ্ন এলাকা" },
+];
+
+const TUITION_PROGRAMS = [
+  {
+    title: "Class 1–8 · বাংলা ও ইংরেজি মাধ্যম",
+    detail: "সব বিষয়, ইংরেজি গ্রামার, বেসিক গণিত ও নিয়মিত স্কুল পরীক্ষার প্রস্তুতি।",
+  },
+  {
+    title: "SSC & HSC · বিজ্ঞান ও বাণিজ্য",
+    detail: "Physics, Chemistry, Higher Math, Biology, Accounting ও Finance-এর বিষয়ভিত্তিক টিউটর।",
+  },
+  {
+    title: "Admission & Cadet Coaching",
+    detail: "ক্যাডেট কলেজ, মেডিক্যাল ও বিশ্ববিদ্যালয় ভর্তি প্রস্তুতির অভিজ্ঞ মেন্টর।",
+  },
+];
+
+export const KishoreganjAreaSeoDirectory: React.FC<{
+  onRequestTutor: () => void;
+}> = ({ onRequestTutor }) => {
+  return (
+    <div className="mt-10 pt-10 border-t border-slate-200/80 dark:border-slate-800 space-y-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="lg:col-span-5 space-y-3">
+          <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide">
+            Kishoreganj Tuition Directory · এলাকা ও বিষয়ভিত্তিক সেবা
+          </p>
+          <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
+            Home Tutor in Kishoreganj — বাংলা ও ইংরেজি মাধ্যম
+          </h3>
+          <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            কিশোরগঞ্জ শহরের যেকোনো প্রান্তে আপনার সন্তানের শ্রেণি ও বিষয় অনুযায়ী যাচাইকৃত গৃহশিক্ষক পেতে আমাদের টিউশন ডিরেক্টরি থেকে অনুরোধ পাঠাতে পারেন।
+          </p>
+          <button
+            type="button"
+            onClick={onRequestTutor}
+            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors cursor-pointer pt-1"
+          >
+            <span>আপনার এলাকার টিউটর খুঁজুন</span>
+            <ArrowRight size={14} />
+          </button>
+        </div>
+
+        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {KISHOREGANJ_AREAS.map((area) => (
+            <div
+              key={area.en}
+              className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 flex items-center justify-between gap-3"
+            >
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                  {area.bn} · <span className="font-semibold text-slate-500 dark:text-slate-400">{area.en}</span>
+                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                  {area.note}
+                </div>
+              </div>
+              <MapPin size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Subject & Class Coverage Strip */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-6 border-t border-slate-200/80 dark:border-slate-800">
+        {TUITION_PROGRAMS.map((prog) => (
+          <div
+            key={prog.title}
+            className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800"
+          >
+            <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+              {prog.title}
+            </h4>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
+              {prog.detail}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+

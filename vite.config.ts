@@ -179,13 +179,34 @@ function bulkSmsOtpPlugin(env: Record<string, string>): Plugin {
     });
   };
 
+  const sitemapMiddleware = (req: any, res: any) => {
+    const proto = (req.headers['x-forwarded-proto'] as string) || 'https';
+    const host = (req.headers['x-forwarded-host'] as string) || req.headers.host || 'localhost:3000';
+    const baseUrl = `${proto}://${host}`;
+    const today = new Date().toISOString().split('T')[0];
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${baseUrl}/</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>`;
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.end(xml);
+  };
+
   return {
     name: 'bulksms-otp-api-middleware',
     configureServer(server) {
       server.middlewares.use('/api/otp/send', otpMiddleware);
+      server.middlewares.use('/sitemap.xml', sitemapMiddleware);
     },
     configurePreviewServer(server) {
       server.middlewares.use('/api/otp/send', otpMiddleware);
+      server.middlewares.use('/sitemap.xml', sitemapMiddleware);
     },
   };
 }

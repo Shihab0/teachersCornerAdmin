@@ -29,6 +29,7 @@ import {
   WhyChooseUsBento,
   SuccessStoriesSection,
   TestimonialsAndFaqSection,
+  KishoreganjAreaSeoDirectory,
 } from "../public/LandingTrustSections";
 import { usePublicTeachers } from "../../hooks/usePublicTeachers";
 import { useAreaStats } from "../../hooks/useAreaStats";
@@ -481,48 +482,48 @@ export const Login = ({
       {/* Latest Success Stories */}
       <SuccessStoriesSection deals={deals} />
 
-      {/* Kishoreganj Area Coverage Section */}
-      {areaStats.length > 0 && (
-        <section
-          id="areas"
-          className="py-16 md:py-24 px-4 sm:px-6 bg-slate-50/70 dark:bg-slate-900/30 border-y border-slate-200/70 dark:border-slate-800/70 transition-colors"
-        >
-          <div className="max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center mb-10">
-              <div className="lg:col-span-7">
-                <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide mb-2">
-                  এলাকাভিত্তিক টিউশন কভারেজ
-                </p>
-                <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
-                  কিশোরগঞ্জের কোন এলাকায় আমাদের সেবা সবচেয়ে বেশি
-                </h2>
-                <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-3 max-w-2xl">
-                  এলাকার দূরত্ব কম হলে শিক্ষক নিয়মিত ও সময়মতো উপস্থিত থাকতে পারেন—তাই আমরা নিকটবর্তী এলাকাভিত্তিক ম্যাচিংকে অগ্রাধিকার দেই।
-                </p>
-              </div>
-
-              <div className="lg:col-span-5">
-                <div className="aspect-[16/9] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-200 dark:bg-slate-800">
-                  {!campusImgError ? (
-                    <img
-                      src={kishoreganjCampusImg}
-                      alt="কিশোরগঞ্জের শিক্ষাপ্রতিষ্ঠান ও একাডেমিক পরিবেশ"
-                      className="w-full h-full object-cover"
-                      referrerPolicy="no-referrer"
-                      onError={() => setCampusImgError(true)}
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center p-6 text-center bg-gradient-to-br from-emerald-50 to-slate-100 dark:from-slate-800 dark:to-slate-900">
-                      <MapPin size={24} className="text-emerald-600 mr-2" />
-                      <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                        কিশোরগঞ্জ জুড়ে টিউটর নেটওয়ার্ক
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
+      {/* Kishoreganj Area Coverage & Bilingual SEO Directory */}
+      <section
+        id="areas"
+        className="py-16 md:py-24 px-4 sm:px-6 bg-slate-50/70 dark:bg-slate-900/30 border-y border-slate-200/70 dark:border-slate-800/70 transition-colors"
+      >
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center mb-10">
+            <div className="lg:col-span-7">
+              <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide mb-2">
+                এলাকাভিত্তিক টিউশন কভারেজ
+              </p>
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
+                কিশোরগঞ্জের কোন এলাকায় আমাদের সেবা সবচেয়ে বেশি
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-3 max-w-2xl">
+                এলাকার দূরত্ব কম হলে শিক্ষক নিয়মিত ও সময়মতো উপস্থিত থাকতে পারেন—তাই আমরা নিকটবর্তী এলাকাভিত্তিক ম্যাচিংকে অগ্রাধিকার দেই।
+              </p>
             </div>
 
+            <div className="lg:col-span-5">
+              <div className="aspect-[16/9] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-200 dark:bg-slate-800">
+                {!campusImgError ? (
+                  <img
+                    src={kishoreganjCampusImg}
+                    alt="কিশোরগঞ্জের শিক্ষাপ্রতিষ্ঠান ও একাডেমিক পরিবেশ"
+                    className="w-full h-full object-cover"
+                    referrerPolicy="no-referrer"
+                    onError={() => setCampusImgError(true)}
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center p-6 text-center bg-gradient-to-br from-emerald-50 to-slate-100 dark:from-slate-800 dark:to-slate-900">
+                    <MapPin size={24} className="text-emerald-600 mr-2" />
+                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                      কিশোরগঞ্জ জুড়ে টিউটর নেটওয়ার্ক
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {areaStats.length > 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               {areaStats.map((stat) => (
                 <div
@@ -543,9 +544,11 @@ export const Login = ({
                 </div>
               ))}
             </div>
-          </div>
-        </section>
-      )}
+          )}
+
+          <KishoreganjAreaSeoDirectory onRequestTutor={() => setShowGuardianModal(true)} />
+        </div>
+      </section>
 
       {/* Testimonials & Interactive FAQ Accordion */}
       <TestimonialsAndFaqSection />
