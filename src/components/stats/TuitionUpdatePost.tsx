@@ -44,7 +44,7 @@ export const TuitionUpdatePost: React.FC<TuitionUpdatePostProps> = ({ deals, hid
       <div
         id="tuition-post-container"
         ref={containerRef}
-        className="w-[360px] h-[480px] bg-[#020617] rounded-[40px] p-8 shadow-2xl relative overflow-hidden flex flex-col items-center justify-between border border-white/5"
+        className="w-full max-w-[360px] min-h-[440px] sm:h-[480px] bg-[#020617] rounded-[32px] sm:rounded-[40px] p-5 sm:p-8 shadow-2xl relative overflow-hidden flex flex-col items-center justify-between border border-white/5"
         style={{ display: 'flex', boxSizing: 'border-box' }}
       >
         {/* Premium Background Elements */}

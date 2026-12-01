@@ -358,7 +358,7 @@ export const Login = ({
   return (
     <div
       className={cn(
-        "min-h-screen bg-[#fdfdfd] dark:bg-[#020617] text-slate-900 dark:text-slate-100 selection:bg-emerald-500/20 font-sans overflow-x-hidden transition-colors duration-200",
+        "min-h-screen w-full bg-[#fdfdfd] dark:bg-[#020617] text-slate-900 dark:text-slate-100 selection:bg-emerald-500/20 font-sans overflow-x-clip transition-colors duration-200",
         isDarkMode && "dark"
       )}
     >
@@ -371,7 +371,7 @@ export const Login = ({
 
       {/* 3-Zone Top Bar Contract */}
       <header className="sticky top-0 left-0 right-0 z-50 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
-        <div className="max-w-7xl mx-auto h-16 px-4 sm:px-6 flex items-center justify-between gap-8">
+        <div className="max-w-7xl mx-auto h-16 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
           {/* Zone 1: Single-line Brand Wordmark */}
           <a
             href="/"
@@ -379,12 +379,12 @@ export const Login = ({
               e.preventDefault();
               navigateTo("/");
             }}
-            className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 group"
+            className="inline-flex items-center gap-2 sm:gap-2.5 whitespace-nowrap shrink-0 min-w-0 group"
           >
-            <span className="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 sm:w-8 sm:h-8 bg-emerald-600 rounded-lg flex items-center justify-center shrink-0">
               <GraduationCap className="text-white w-4 h-4" />
             </span>
-            <span className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight font-display">
+            <span className="text-base sm:text-xl font-black text-slate-900 dark:text-white tracking-tight font-display">
               Teacher&apos;s <span className="text-emerald-600">CORNER</span>
             </span>
           </a>
@@ -457,15 +457,15 @@ export const Login = ({
           </nav>
 
           {/* Zone 3: Primary CTA + Theme + Mobile Hamburger */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <button
               type="button"
               onClick={toggleDarkMode}
-              className="w-9 h-9 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
+              className="w-8 h-8 sm:w-9 sm:h-9 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
               aria-label={isDarkMode ? "Light Mode" : "Dark Mode"}
               title={isDarkMode ? "Light Mode" : "Dark Mode"}
             >
-              {isDarkMode ? <Sun size={16} /> : <Moon size={16} />}
+              {isDarkMode ? <Sun size={15} /> : <Moon size={15} />}
             </button>
             <button
               type="button"
@@ -473,9 +473,9 @@ export const Login = ({
                 setMobileMenuOpen(false);
                 setShowGuardianModal(true);
               }}
-              className="px-3.5 sm:px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-2.5 sm:px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-[11px] sm:text-xs transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Heart className="w-3.5 h-3.5" />
+              <Heart className="hidden min-[380px]:inline-block w-3.5 h-3.5" />
               <span>টিউটর প্রয়োজন</span>
             </button>
             <button
@@ -483,9 +483,9 @@ export const Login = ({
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-expanded={mobileMenuOpen}
               aria-label={mobileMenuOpen ? "মেনু বন্ধ করুন" : "মেনু খুলুন"}
-              className="lg:hidden w-9 h-9 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
+              className="lg:hidden w-8 h-8 sm:w-9 sm:h-9 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
             >
-              {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+              {mobileMenuOpen ? <X size={17} /> : <Menu size={17} />}
             </button>
           </div>
         </div>
@@ -643,16 +643,16 @@ export const Login = ({
       ) : (
         <>
           {/* Editorial Hero Section - Balanced 2-Column Split */}
-          <section className="pt-10 pb-12 sm:pt-14 sm:pb-16 px-4 sm:px-6">
+          <section className="pt-8 pb-10 sm:pt-14 sm:pb-16 px-4 sm:px-6">
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
             {/* Left Copy & Focused Actions */}
-            <div className="lg:col-span-7 flex flex-col justify-center py-2">
-              <p className="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide mb-4">
+            <div className="lg:col-span-7 flex flex-col justify-center py-1 sm:py-2 min-w-0">
+              <p className="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide mb-3 sm:mb-4">
                 কিশোরগঞ্জের বিশ্বস্ত টিউশন মিডিয়া · যাচাইকৃত গৃহশিক্ষক সেবা
               </p>
 
-              <h1 className="text-[clamp(2.25rem,4vw,3.75rem)] font-extrabold text-slate-900 dark:text-white leading-[1.15] tracking-tight text-balance mb-5">
+              <h1 className="text-[clamp(1.85rem,4vw,3.75rem)] font-extrabold text-slate-900 dark:text-white leading-[1.16] tracking-tight text-balance mb-4 sm:mb-5">
                 আপনার সন্তানের জন্য{" "}
                 <span className="text-emerald-600 dark:text-emerald-400">
                   যোগ্য ও যাচাইকৃত
@@ -660,16 +660,16 @@ export const Login = ({
                 গৃহশিক্ষক খুঁজুন
               </h1>
 
-              <p className="text-base sm:text-lg text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed mb-8">
+              <p className="text-sm sm:text-lg text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed mb-6 sm:mb-8">
                 কিশোরগঞ্জের মেডিক্যাল, সরকারি গুরুদয়াল কলেজ ও পাবলিক বিশ্ববিদ্যালয়ের মেধাবী শিক্ষকদের সাথে সরাসরি সংযোগ। শ্রেণি ও বিষয় অনুযায়ী সেরা শিক্ষক পেতে আজই রিকোয়েস্ট করুন।
               </p>
 
               {/* Focused Action Hierarchy: 1 Primary CTA + Clean Secondary Controls */}
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setShowGuardianModal(true)}
-                  className="px-7 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="w-full sm:w-auto px-6 sm:px-7 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Heart className="w-4 h-4" />
                   <span>টিউটর প্রয়োজন</span>
@@ -681,7 +681,7 @@ export const Login = ({
                     setEditingTeacher(null);
                     setShowTeacherModal(true);
                   }}
-                  className="px-6 py-3.5 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 rounded-xl font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="w-full sm:w-auto px-5 sm:px-6 py-3.5 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 rounded-xl font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Users className="w-4 h-4 text-slate-500" />
                   <span>শিক্ষক হিসেবে যোগ দিন</span>
@@ -690,7 +690,7 @@ export const Login = ({
                 <button
                   type="button"
                   onClick={() => setShowTeacherStatusModal(true)}
-                  className="px-5 py-3.5 bg-slate-100 dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-800 rounded-xl font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="w-full sm:w-auto px-5 py-3.5 bg-slate-100 dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-800 rounded-xl font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Search className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>সিভি স্ট্যাটাস ও আপডেট</span>
@@ -699,11 +699,11 @@ export const Login = ({
 
               <div className="mt-6 pt-5 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
                 <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck size={14} className="text-emerald-600 dark:text-emerald-400" />
+                  <ShieldCheck size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                   যাচাইকৃত পরিচয় ও অ্যাকাডেমিক তথ্য
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 size={14} className="text-emerald-600 dark:text-emerald-400" />
+                  <CheckCircle2 size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                   ১–২টি ডেমো ক্লাস দেখার সুযোগ
                 </span>
                 {onInstall && (
@@ -720,8 +720,8 @@ export const Login = ({
             </div>
 
             {/* Right Editorial Hero Visual */}
-            <div className="lg:col-span-5">
-              <div className="relative h-full min-h-[320px] lg:min-h-[460px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
+            <div className="lg:col-span-5 min-w-0">
+              <div className="relative h-full min-h-[240px] sm:min-h-[320px] lg:min-h-[460px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
                 {!heroImgError ? (
                   <img
                     src={heroMentoringImg}
@@ -743,23 +743,23 @@ export const Login = ({
 
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent" />
 
-                <div className="absolute bottom-5 left-5 right-5 p-4 rounded-xl bg-slate-950/75 backdrop-blur-md border border-white/15 text-white flex items-center justify-between gap-4">
-                  <div>
-                    <div className="text-xs text-emerald-300 font-semibold">
+                <div className="absolute bottom-3 left-3 right-3 sm:bottom-5 sm:left-5 sm:right-5 p-3.5 sm:p-4 rounded-xl bg-slate-950/75 backdrop-blur-md border border-white/15 text-white flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-[11px] sm:text-xs text-emerald-300 font-semibold">
                       অভিভাবকদের আস্থা
                     </div>
-                    <div className="text-sm font-bold mt-0.5 tabular-nums">
+                    <div className="text-xs sm:text-sm font-bold mt-0.5 tabular-nums truncate">
                       {totalDealsCount}+ সফল টিউশন সম্পন্ন
                     </div>
                   </div>
                   <div className="text-right shrink-0">
                     <div className="inline-flex items-center gap-1 text-amber-400">
                       <Star size={14} fill="currentColor" />
-                      <span className="text-sm font-mono tabular-nums font-bold text-white">
+                      <span className="text-xs sm:text-sm font-mono tabular-nums font-bold text-white">
                         ৫.০/৫
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-300">গড় রেটিং</div>
+                    <div className="text-[10px] sm:text-[11px] text-slate-300">গড় রেটিং</div>
                   </div>
                 </div>
               </div>
@@ -767,7 +767,7 @@ export const Login = ({
           </div>
 
           {/* 4-Column Key Metrics Strip */}
-          <div className="mt-10 grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="mt-8 sm:mt-10 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {[
               {
                 label: "সফল টিউশন",
@@ -792,15 +792,15 @@ export const Login = ({
             ].map((metric) => (
               <div
                 key={metric.label}
-                className="p-5 rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800"
+                className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 min-w-0"
               >
-                <div className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
+                <div className="text-xl sm:text-3xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
                   {metric.value}
                 </div>
-                <div className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-1">
+                <div className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 mt-1">
                   {metric.label}
                 </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                   {metric.note}
                 </div>
               </div>

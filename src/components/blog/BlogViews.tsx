@@ -113,7 +113,7 @@ export const FeaturedBlogSection: React.FC<FeaturedBlogSectionProps> = ({
   return (
     <section
       id="blog"
-      className="py-16 md:py-24 px-4 sm:px-6 bg-white dark:bg-[#020617] transition-colors"
+      className="py-16 md:py-24 px-4 sm:px-6 bg-white dark:bg-[#020617] overflow-x-clip transition-colors"
     >
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 md:mb-10">
@@ -151,7 +151,7 @@ export const FeaturedBlogSection: React.FC<FeaturedBlogSectionProps> = ({
             <button
               type="button"
               onClick={onOpenBlogIndex}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 hover:border-emerald-500/50 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 hover:border-emerald-500/50 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>সবগুলো গাইড দেখুন</span>
               <ArrowRight size={15} />
@@ -161,12 +161,12 @@ export const FeaturedBlogSection: React.FC<FeaturedBlogSectionProps> = ({
 
         <div
           ref={sliderRef}
-          className="flex md:grid md:grid-cols-3 gap-4 md:gap-6 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-2 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0 no-scrollbar"
+          className="flex md:grid md:grid-cols-3 gap-4 md:gap-6 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-2 md:pb-0 no-scrollbar"
         >
           {topThree.map((post) => (
             <div
               key={post.id}
-              className="min-w-[84%] sm:min-w-[62%] md:min-w-0 snap-start flex [&>article]:w-full"
+              className="w-[82vw] max-w-[330px] sm:w-[320px] md:w-auto md:max-w-none shrink-0 md:shrink snap-start flex [&>article]:w-full"
             >
               <BlogPostCard post={post} onSelect={onOpenPost} />
             </div>
@@ -246,11 +246,11 @@ export const BlogArchivePage: React.FC<BlogArchivePageProps> = ({
 
         {/* Search & Category Filter Controls */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 self-start">
+          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 w-full lg:w-auto overflow-x-auto no-scrollbar">
             <button
               type="button"
               onClick={() => setSelectedCategory("all")}
-              className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+              className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 selectedCategory === "all"
                   ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
@@ -263,7 +263,7 @@ export const BlogArchivePage: React.FC<BlogArchivePageProps> = ({
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   selectedCategory === cat
                     ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"

@@ -679,7 +679,14 @@ export default function App() {
   }
 
   return (
-    <div className={cn("flex flex-col h-screen max-w-screen-xl mx-auto bg-gray-50 dark:bg-slate-950 overflow-hidden shadow-2xl transition-colors duration-500", isDarkMode && "dark")}>
+    <div
+      className={cn(
+        isAdmin
+          ? "flex flex-col h-screen max-w-screen-xl mx-auto bg-gray-50 dark:bg-slate-950 overflow-hidden shadow-2xl transition-colors duration-500"
+          : "min-h-screen w-full bg-[#fdfdfd] dark:bg-[#020617] transition-colors duration-300",
+        isDarkMode && "dark"
+      )}
+    >
       <Toaster position="top-center" richColors />
       
       {!isAdmin ? (
