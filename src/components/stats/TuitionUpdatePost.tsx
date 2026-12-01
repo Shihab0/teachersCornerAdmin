@@ -1,5 +1,4 @@
 import React, { useRef, useState } from "react";
-import * as htmlToImage from "html-to-image";
 import { Download, CheckCircle2, Loader2, GraduationCap } from "lucide-react";
 import { motion } from "motion/react";
 import { Deal } from "../../types";
@@ -19,7 +18,7 @@ export const TuitionUpdatePost: React.FC<TuitionUpdatePostProps> = ({ deals, hid
     setIsDownloading(true);
     try {
       await new Promise(resolve => setTimeout(resolve, 200));
-      
+      const htmlToImage = await import("html-to-image");
       const dataUrl = await htmlToImage.toPng(containerRef.current, {
         quality: 1.0,
         pixelRatio: 3,

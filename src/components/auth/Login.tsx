@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Toaster, toast } from "sonner";
+import React, { Suspense, useState } from "react";
+import { toast } from "sonner";
 import { cn } from "../../lib/utils";
 import {
   LogIn,
@@ -17,14 +17,127 @@ import {
   Search,
   ShieldCheck,
   Phone,
+  Menu,
+  X,
 } from "lucide-react";
 import { User as FirebaseUser } from "firebase/auth";
 import { collection, addDoc, doc, updateDoc } from "firebase/firestore";
 import { db, appId, handleFirestoreError, OperationType } from "../../lib/firebase";
-import { TeacherModal } from "../modals/TeacherModal";
-import { GuardianModal } from "../modals/GuardianModal";
-import { TeacherStatusModal } from "../modals/TeacherStatusModal";
 import { TeacherPreviewList } from "../public/TeacherPreviewList";
+import type { PublicRoute } from "../public/PublicInfoPages";
+
+const TeacherModal = React.lazy(() =>
+  import("../modals/TeacherModal").then((m) => ({ default: m.TeacherModal }))
+);
+const GuardianModal = React.lazy(() =>
+  import("../modals/GuardianModal").then((m) => ({ default: m.GuardianModal }))
+);
+const TeacherStatusModal = React.lazy(() =>
+  import("../modals/TeacherStatusModal").then((m) => ({
+    default: m.TeacherStatusModal,
+  }))
+);
+const PublicInfoPages = React.lazy(() =>
+  import("../public/PublicInfoPages").then((m) => ({
+    default: m.PublicInfoPages,
+  }))
+);
+const FeaturedBlogSection = React.lazy(() =>
+  import("../blog/BlogViews").then((m) => ({
+    default: m.FeaturedBlogSection,
+  }))
+);
+const BlogArchivePage = React.lazy(() =>
+  import("../blog/BlogViews").then((m) => ({
+    default: m.BlogArchivePage,
+  }))
+);
+const BlogPostReaderPage = React.lazy(() =>
+  import("../blog/BlogViews").then((m) => ({
+    default: m.BlogPostReaderPage,
+  }))
+);
+
+type AppPublicRoute =
+  | { type: "home" | "about" | "contact" | "privacy-policy" | "terms" | "blog" }
+  | { type: "blog-post"; slug: string };
+
+const STATIC_ROUTE_SEO_META: Record<
+  Exclude<AppPublicRoute["type"], "blog-post">,
+  { title: string; description: string; path: string }
+> = {
+  home: {
+    title: "Teacher's Corner – Kishoreganj Home Tuition & Tutors",
+    description:
+      "Find verified home tutors in Kishoreganj for Class 1–12, HSC & admission. Request a tutor or apply as a teacher with Teacher's Corner Kishoreganj.",
+    path: "/",
+  },
+  about: {
+    title: "About Us | Teacher's Corner Kishoreganj Tuition Media",
+    description:
+      "কিশোরগঞ্জের বিশ্বস্ত হোম টিউশন মিডিয়া Teacher's Corner সম্পর্কে জানুন — আমাদের শিক্ষক যাচাইকরণ প্রক্রিয়া ও সেবার মান।",
+    path: "/about",
+  },
+  contact: {
+    title: "Contact Us | Teacher's Corner Kishoreganj",
+    description:
+      "টিউটর রিকোয়েস্ট, সিভি আপডেট বা যেকোনো প্রশ্নে Teacher's Corner কিশোরগঞ্জের সাথে সরাসরি কল, WhatsApp বা অনলাইন ফরমে যোগাযোগ করুন।",
+    path: "/contact",
+  },
+  "privacy-policy": {
+    title: "Privacy Policy | Teacher's Corner Kishoreganj",
+    description:
+      "Teacher's Corner কিশোরগঞ্জের অভিভাবক ও শিক্ষকদের তথ্যের গোপনীয়তা, OTP নিরাপত্তা ও তথ্য সুরক্ষা নীতিমালা।",
+    path: "/privacy-policy",
+  },
+  terms: {
+    title: "Terms & Conditions | Teacher's Corner Kishoreganj",
+    description:
+      "Teacher's Corner কিশোরগঞ্জের ডেমো ক্লাস, পেমেন্ট ও কমিশন শর্তাবলি এবং টিউটর মিডিয়া নীতিমালা।",
+    path: "/terms",
+  },
+  blog: {
+    title: "টিউশন গাইড ও ব্লগ | Teacher's Corner Kishoreganj",
+    description:
+      "কিশোরগঞ্জে গৃহশিক্ষক নির্বাচন, টিউশন বেতন কাঠামো, ডেমো ক্লাস নিয়ম ও পরীক্ষার প্রস্তুতি বিষয়ক বাস্তবভিত্তিক বাংলা ব্লগ।",
+    path: "/blog",
+  },
+};
+
+function resolvePublicRoute(pathname: string): AppPublicRoute {
+  const trimmed = pathname.replace(/\/+$/, "") || "/";
+  const lower = trimmed.toLowerCase();
+  if (lower === "/about" || lower === "/about-us") return { type: "about" };
+  if (lower === "/contact" || lower === "/contact-us") return { type: "contact" };
+  if (lower === "/privacy" || lower === "/privacy-policy") return { type: "privacy-policy" };
+  if (lower === "/terms" || lower === "/terms-and-conditions") return { type: "terms" };
+  if (lower === "/blog") return { type: "blog" };
+  if (lower.startsWith("/blog/")) {
+    const rawSlug = trimmed.slice("/blog/".length).split("/")[0] || "";
+    try {
+      const slug = decodeURIComponent(rawSlug).trim();
+      if (slug) return { type: "blog-post", slug };
+    } catch {
+      if (rawSlug.trim()) return { type: "blog-post", slug: rawSlug.trim() };
+    }
+    return { type: "blog" };
+  }
+  return { type: "home" };
+}
+
+const ModalLoadingFallback = () => (
+  <div className="fixed inset-0 z-[100] bg-slate-950/40 backdrop-blur-xs flex items-center justify-center">
+    <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-xl border border-slate-200 dark:border-slate-800">
+      <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
+    </div>
+  </div>
+);
+
+const PageLoadingFallback = () => (
+  <div className="min-h-[60vh] flex items-center justify-center">
+    <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
+  </div>
+);
 import {
   WhyChooseUsBento,
   SuccessStoriesSection,
@@ -33,6 +146,7 @@ import {
 } from "../public/LandingTrustSections";
 import { usePublicTeachers } from "../../hooks/usePublicTeachers";
 import { useAreaStats } from "../../hooks/useAreaStats";
+import { useBlogPosts } from "../../hooks/useBlogPosts";
 import { Deal } from "../../types";
 import heroMentoringImg from "../../assets/images/hero_tuition_mentoring_1795926171942.jpg";
 import kishoreganjCampusImg from "../../assets/images/kishoreganj_campus_trust_1795926171507.jpg";
@@ -64,20 +178,64 @@ export const Login = ({
   const [isOnline, setIsOnline] = useState(window.navigator.onLine);
   const [heroImgError, setHeroImgError] = useState(false);
   const [campusImgError, setCampusImgError] = useState(false);
+  const [currentRoute, setCurrentRoute] = useState<AppPublicRoute>(() =>
+    resolvePublicRoute(window.location.pathname)
+  );
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const previewTeachers = usePublicTeachers();
   const { stats: areaStats } = useAreaStats();
+  const { posts: publishedPosts } = useBlogPosts(false);
 
   React.useEffect(() => {
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
+    const handlePopState = () => {
+      setCurrentRoute(resolvePublicRoute(window.location.pathname));
+      setMobileMenuOpen(false);
+    };
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
+    window.addEventListener("popstate", handlePopState);
     return () => {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("popstate", handlePopState);
     };
   }, []);
+
+  React.useEffect(() => {
+    if (currentRoute.type === "blog-post") return;
+    const meta = STATIC_ROUTE_SEO_META[currentRoute.type];
+    document.title = meta.title;
+    const descEl = document.querySelector('meta[name="description"]');
+    if (descEl) descEl.setAttribute("content", meta.description);
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute("content", meta.title);
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc) ogDesc.setAttribute("content", meta.description);
+    const fullUrl = `${window.location.origin}${meta.path}`;
+    const canonical = document.getElementById("canonical-link");
+    if (canonical) canonical.setAttribute("href", fullUrl);
+    const ogUrl = document.getElementById("og-url-meta");
+    if (ogUrl) ogUrl.setAttribute("content", fullUrl);
+  }, [currentRoute]);
+
+  const navigateTo = (path: string, hash?: string) => {
+    setMobileMenuOpen(false);
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, "", path);
+    }
+    setCurrentRoute(resolvePublicRoute(path));
+    if (hash) {
+      setTimeout(() => {
+        const el = document.getElementById(hash);
+        if (el) el.scrollIntoView({ behavior: "smooth" });
+      }, 60);
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
 
   const handleTeacherSubmit = async (teacherData: any) => {
     const path = `artifacts/${appId}/public/data/tc_teachers`;
@@ -204,7 +362,6 @@ export const Login = ({
         isDarkMode && "dark"
       )}
     >
-      <Toaster position="top-center" richColors />
 
       {!isOnline && (
         <div className="fixed top-0 left-0 right-0 z-[60] bg-rose-600 text-white py-1 text-center text-xs font-semibold">
@@ -217,7 +374,11 @@ export const Login = ({
         <div className="max-w-7xl mx-auto h-16 px-4 sm:px-6 flex items-center justify-between gap-8">
           {/* Zone 1: Single-line Brand Wordmark */}
           <a
-            href="#"
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              navigateTo("/");
+            }}
             className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 group"
           >
             <span className="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center shrink-0">
@@ -234,51 +395,69 @@ export const Login = ({
             className="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-600 dark:text-slate-300"
           >
             <a
-              href="#why-us"
+              href="/#why-us"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo("/", "why-us");
+              }}
               className="hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               কেন আমরা
             </a>
             <a
-              href="#tutors"
+              href="/#tutors"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo("/", "tutors");
+              }}
               className="hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               শিক্ষকবৃন্দ
             </a>
-            {deals.length > 0 && (
-              <a
-                href="#success"
-                className="hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-              >
-                সাফল্য
-              </a>
-            )}
             <a
-              href="#areas"
-              className="hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+              href="/blog"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo("/blog");
+              }}
+              className={cn(
+                "hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0",
+                (currentRoute.type === "blog" || currentRoute.type === "blog-post") &&
+                  "text-emerald-600 dark:text-emerald-400 underline underline-offset-4"
+              )}
             >
-              এলাকা
+              টিউশন গাইড
             </a>
             <a
-              href="#faq"
-              className="hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+              href="/about"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo("/about");
+              }}
+              className={cn(
+                "hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0",
+                currentRoute.type === "about" && "text-emerald-600 dark:text-emerald-400 underline underline-offset-4"
+              )}
             >
-              প্রশ্নোত্তর
+              About Us
+            </a>
+            <a
+              href="/contact"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo("/contact");
+              }}
+              className={cn(
+                "hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0",
+                currentRoute.type === "contact" && "text-emerald-600 dark:text-emerald-400 underline underline-offset-4"
+              )}
+            >
+              Contact Us
             </a>
           </nav>
 
-          {/* Zone 3: Theme, Optional Install, and Admin Action */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            {onInstall && (
-              <button
-                type="button"
-                onClick={onInstall}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Smartphone size={14} />
-                <span>অ্যাপ ইনস্টল</span>
-              </button>
-            )}
+          {/* Zone 3: Primary CTA + Theme + Mobile Hamburger */}
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <button
               type="button"
               onClick={toggleDarkMode}
@@ -290,23 +469,181 @@ export const Login = ({
             </button>
             <button
               type="button"
-              onClick={handleLogin}
-              disabled={isLoggingIn}
-              className="px-4 py-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl font-bold text-xs hover:opacity-90 transition-opacity disabled:opacity-50 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setShowGuardianModal(true);
+              }}
+              className="px-3.5 sm:px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {isLoggingIn ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <LogIn className="w-3.5 h-3.5" />
-              )}
-              <span>Admin</span>
+              <Heart className="w-3.5 h-3.5" />
+              <span>টিউটর প্রয়োজন</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-label={mobileMenuOpen ? "মেনু বন্ধ করুন" : "মেনু খুলুন"}
+              className="lg:hidden w-9 h-9 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
+            >
+              {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
           </div>
         </div>
+
+        {/* Mobile Hamburger Drawer */}
+        {mobileMenuOpen && (
+          <nav
+            aria-label="মোবাইল মেনু"
+            className="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-4 space-y-1"
+          >
+            <a
+              href="/#why-us"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo("/", "why-us");
+              }}
+              className="block px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900"
+            >
+              কেন আমরা
+            </a>
+            <a
+              href="/#tutors"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo("/", "tutors");
+              }}
+              className="block px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900"
+            >
+              শিক্ষকবৃন্দ
+            </a>
+            <a
+              href="/#areas"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo("/", "areas");
+              }}
+              className="block px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900"
+            >
+              এলাকা
+            </a>
+            <a
+              href="/blog"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo("/blog");
+              }}
+              className={cn(
+                "block px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-900",
+                currentRoute.type === "blog" || currentRoute.type === "blog-post"
+                  ? "text-emerald-700 dark:text-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/40"
+                  : "text-slate-700 dark:text-slate-200"
+              )}
+            >
+              টিউশন গাইড
+            </a>
+            <a
+              href="/about"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo("/about");
+              }}
+              className={cn(
+                "block px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-900",
+                currentRoute.type === "about"
+                  ? "text-emerald-700 dark:text-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/40"
+                  : "text-slate-700 dark:text-slate-200"
+              )}
+            >
+              About Us
+            </a>
+            <a
+              href="/contact"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo("/contact");
+              }}
+              className={cn(
+                "block px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-900",
+                currentRoute.type === "contact"
+                  ? "text-emerald-700 dark:text-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/40"
+                  : "text-slate-700 dark:text-slate-200"
+              )}
+            >
+              Contact Us
+            </a>
+
+            <div className="pt-3 mt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setEditingTeacher(null);
+                  setShowTeacherModal(true);
+                }}
+                className="flex-1 min-w-[140px] px-4 py-2.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Users size={14} />
+                <span>শিক্ষক যোগ দিন</span>
+              </button>
+              {onInstall && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onInstall();
+                  }}
+                  className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Smartphone size={14} />
+                  <span>অ্যাপ ইনস্টল</span>
+                </button>
+              )}
+            </div>
+          </nav>
+        )}
       </header>
 
-      {/* Editorial Hero Section - Balanced 2-Column Split */}
-      <section className="pt-10 pb-12 sm:pt-14 sm:pb-16 px-4 sm:px-6">
+      {currentRoute.type === "blog" ? (
+        <Suspense fallback={<PageLoadingFallback />}>
+          <BlogArchivePage
+            posts={publishedPosts}
+            onBackHome={() => navigateTo("/")}
+            onOpenPost={(slug) => navigateTo(`/blog/${slug}`)}
+          />
+        </Suspense>
+      ) : currentRoute.type === "blog-post" ? (
+        <Suspense fallback={<PageLoadingFallback />}>
+          <BlogPostReaderPage
+            slug={currentRoute.slug}
+            posts={publishedPosts}
+            onBackHome={() => navigateTo("/")}
+            onOpenBlogIndex={() => navigateTo("/blog")}
+            onOpenPost={(slug) => navigateTo(`/blog/${slug}`)}
+            onRequestTutor={() => setShowGuardianModal(true)}
+            onJoinTeacher={() => {
+              setEditingTeacher(null);
+              setShowTeacherModal(true);
+            }}
+          />
+        </Suspense>
+      ) : currentRoute.type !== "home" ? (
+        <Suspense fallback={<PageLoadingFallback />}>
+          <PublicInfoPages
+            route={`/${currentRoute.type}` as Exclude<PublicRoute, "/">}
+            onNavigate={(r) => navigateTo(r)}
+            onRequestTutor={() => setShowGuardianModal(true)}
+            onJoinTeacher={() => {
+              setEditingTeacher(null);
+              setShowTeacherModal(true);
+            }}
+            totalDealsCount={totalDealsCount}
+            totalTeachersCount={totalTeachersCount}
+          />
+        </Suspense>
+      ) : (
+        <>
+          {/* Editorial Hero Section - Balanced 2-Column Split */}
+          <section className="pt-10 pb-12 sm:pt-14 sm:pb-16 px-4 sm:px-6">
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
             {/* Left Copy & Focused Actions */}
@@ -390,6 +727,8 @@ export const Login = ({
                     src={heroMentoringImg}
                     alt="অভিজ্ঞ গৃহশিক্ষক ও শিক্ষার্থীর পাঠদানের দৃশ্য"
                     className="w-full h-full object-cover"
+                    fetchPriority="high"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     onError={() => setHeroImgError(true)}
                   />
@@ -470,6 +809,46 @@ export const Login = ({
         </div>
       </section>
 
+      {/* Compact Latest Tuition Guide Strip right under Hero */}
+      {publishedPosts.length > 0 && (
+        <div className="border-y border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-900/40 px-4 sm:px-6 py-3 transition-colors">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-6">
+            <a
+              href={`/blog/${publishedPosts[0].slug}`}
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo(`/blog/${publishedPosts[0].slug}`);
+              }}
+              className="min-w-0 flex items-center gap-2 text-xs sm:text-sm group"
+            >
+              <span className="font-bold text-emerald-700 dark:text-emerald-400 shrink-0">
+                নতুন গাইড
+              </span>
+              <span aria-hidden="true" className="text-slate-300 dark:text-slate-700 shrink-0">
+                ·
+              </span>
+              <span className="font-semibold text-slate-800 dark:text-slate-200 truncate group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
+                {publishedPosts[0].title}
+              </span>
+              <ArrowRight
+                size={14}
+                className="text-emerald-600 dark:text-emerald-400 shrink-0 group-hover:translate-x-0.5 transition-transform"
+              />
+            </a>
+            <a
+              href="/blog"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo("/blog");
+              }}
+              className="text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline underline-offset-4 whitespace-nowrap shrink-0 self-start sm:self-auto"
+            >
+              সব টিউশন গাইড দেখুন
+            </a>
+          </div>
+        </div>
+      )}
+
       {/* Why Choose Us Bento Grid & 3-Step Flow */}
       <WhyChooseUsBento onRequestTutor={() => setShowGuardianModal(true)} />
 
@@ -508,6 +887,8 @@ export const Login = ({
                     src={kishoreganjCampusImg}
                     alt="কিশোরগঞ্জের শিক্ষাপ্রতিষ্ঠান ও একাডেমিক পরিবেশ"
                     className="w-full h-full object-cover"
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     onError={() => setCampusImgError(true)}
                   />
@@ -549,6 +930,15 @@ export const Login = ({
           <KishoreganjAreaSeoDirectory onRequestTutor={() => setShowGuardianModal(true)} />
         </div>
       </section>
+
+      {/* Top 3 Featured Blog Articles */}
+      <Suspense fallback={null}>
+        <FeaturedBlogSection
+          posts={publishedPosts}
+          onOpenBlogIndex={() => navigateTo("/blog")}
+          onOpenPost={(slug) => navigateTo(`/blog/${slug}`)}
+        />
+      </Suspense>
 
       {/* Testimonials & Interactive FAQ Accordion */}
       <TestimonialsAndFaqSection />
@@ -615,89 +1005,176 @@ export const Login = ({
           </div>
         </div>
       </section>
+        </>
+      )}
 
       {/* Quiet Editorial Footer */}
       <footer className="py-12 px-4 sm:px-6 bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 transition-colors">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center shrink-0">
-              <GraduationCap className="text-white w-4 h-4" />
-            </span>
-            <div>
-              <div className="text-base font-black text-slate-900 dark:text-white tracking-tight font-display">
-                Teacher&apos;s <span className="text-emerald-600">CORNER</span>
+        <div className="max-w-7xl mx-auto flex flex-col gap-8">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo("/");
+              }}
+              className="inline-flex items-center gap-2.5 self-start md:self-auto"
+            >
+              <span className="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center shrink-0">
+                <GraduationCap className="text-white w-4 h-4" />
+              </span>
+              <div>
+                <div className="text-base font-black text-slate-900 dark:text-white tracking-tight font-display">
+                  Teacher&apos;s <span className="text-emerald-600">CORNER</span>
+                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">
+                  কিশোরগঞ্জ, বাংলাদেশ
+                </div>
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">
-                কিশোরগঞ্জ, বাংলাদেশ
-              </div>
+            </a>
+
+            <nav
+              aria-label="ফুটার তথ্য ও নীতিমালা"
+              className="flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400"
+            >
+              <a
+                href="/blog"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateTo("/blog");
+                }}
+                className="hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline underline-offset-4 transition-colors whitespace-nowrap"
+              >
+                টিউশন গাইড
+              </a>
+              <a
+                href="/about"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateTo("/about");
+                }}
+                className="hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline underline-offset-4 transition-colors whitespace-nowrap"
+              >
+                About Us
+              </a>
+              <a
+                href="/contact"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateTo("/contact");
+                }}
+                className="hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline underline-offset-4 transition-colors whitespace-nowrap"
+              >
+                Contact Us
+              </a>
+              <a
+                href="/privacy-policy"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateTo("/privacy-policy");
+                }}
+                className="hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline underline-offset-4 transition-colors whitespace-nowrap"
+              >
+                Privacy Policy
+              </a>
+              <a
+                href="/terms"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateTo("/terms");
+                }}
+                className="hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline underline-offset-4 transition-colors whitespace-nowrap"
+              >
+                Terms &amp; Conditions
+              </a>
+            </nav>
+          </div>
+
+          <div className="pt-6 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-5 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400">
+              <a
+                href="tel:+8801611536951"
+                className="inline-flex items-center gap-1.5 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors font-mono tabular-nums"
+              >
+                <Phone size={13} />
+                01611-536951
+              </a>
+              <a
+                href="https://facebook.com/teacherscorner0"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors underline underline-offset-4"
+              >
+                Facebook Group
+              </a>
+              <button
+                type="button"
+                onClick={handleLogin}
+                disabled={isLoggingIn}
+                className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                {isLoggingIn ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <LogIn className="w-3.5 h-3.5" />
+                )}
+                <span>Admin Login</span>
+              </button>
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-5 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400">
-            <a
-              href="tel:+8801611536951"
-              className="inline-flex items-center gap-1.5 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors font-mono tabular-nums"
-            >
-              <Phone size={13} />
-              01611-536951
-            </a>
-            <a
-              href="tel:+8801609775933"
-              className="inline-flex items-center gap-1.5 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors font-mono tabular-nums"
-            >
-              <Phone size={13} />
-              01609-775933
-            </a>
-            <a
-              href="https://facebook.com/teacherscorner0"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors underline underline-offset-4"
-            >
-              Facebook Group
-            </a>
-          </div>
-
-          <div className="text-xs text-slate-500 dark:text-slate-400">
-            © {new Date().getFullYear()} Teacher&apos;s Corner
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              © {new Date().getFullYear()} Teacher&apos;s Corner · কিশোরগঞ্জ হোম টিউশন মিডিয়া
+            </div>
           </div>
         </div>
       </footer>
 
-      <GuardianModal
-        isOpen={showGuardianModal}
-        onClose={() => setShowGuardianModal(false)}
-        onSubmit={handleGuardianSubmit}
-      />
+      {showGuardianModal && (
+        <Suspense fallback={<ModalLoadingFallback />}>
+          <GuardianModal
+            isOpen={showGuardianModal}
+            onClose={() => setShowGuardianModal(false)}
+            onSubmit={handleGuardianSubmit}
+          />
+        </Suspense>
+      )}
 
-      <TeacherModal
-        isOpen={showTeacherModal}
-        onClose={() => {
-          setShowTeacherModal(false);
-          setEditingTeacher(null);
-        }}
-        onAdd={handleTeacherSubmit}
-        title={
-          editingTeacher
-            ? "সিভির তথ্য পরিবর্তন ও আপডেট করুন"
-            : "শিক্ষক হিসেবে যোগ দিন"
-        }
-        buttonText={editingTeacher ? "আপডেট করুন" : "সিভি জমা দিন"}
-        initialData={editingTeacher || undefined}
-      />
+      {showTeacherModal && (
+        <Suspense fallback={<ModalLoadingFallback />}>
+          <TeacherModal
+            isOpen={showTeacherModal}
+            onClose={() => {
+              setShowTeacherModal(false);
+              setEditingTeacher(null);
+            }}
+            onAdd={handleTeacherSubmit}
+            title={
+              editingTeacher
+                ? "সিভির তথ্য পরিবর্তন ও আপডেট করুন"
+                : "শিক্ষক হিসেবে যোগ দিন"
+            }
+            buttonText={editingTeacher ? "আপডেট করুন" : "সিভি জমা দিন"}
+            initialData={editingTeacher || undefined}
+          />
+        </Suspense>
+      )}
 
-      <TeacherStatusModal
-        isOpen={showTeacherStatusModal}
-        onClose={() => setShowTeacherStatusModal(false)}
-        onEditTeacher={(teacher) => {
-          setEditingTeacher(teacher);
-          setShowTeacherModal(true);
-        }}
-        onOpenNewTeacherModal={() => {
-          setEditingTeacher(null);
-          setShowTeacherModal(true);
-        }}
-      />
+      {showTeacherStatusModal && (
+        <Suspense fallback={<ModalLoadingFallback />}>
+          <TeacherStatusModal
+            isOpen={showTeacherStatusModal}
+            onClose={() => setShowTeacherStatusModal(false)}
+            onEditTeacher={(teacher) => {
+              setEditingTeacher(teacher);
+              setShowTeacherModal(true);
+            }}
+            onOpenNewTeacherModal={() => {
+              setEditingTeacher(null);
+              setShowTeacherModal(true);
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

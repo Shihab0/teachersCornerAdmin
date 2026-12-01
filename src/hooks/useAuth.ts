@@ -5,43 +5,53 @@ import { useStore } from "../store/useStore";
 import { ALLOWED_EMAILS, isAdminEmail } from "../constants";
 import { toast } from "sonner";
 
+export const AUTH_HINT_KEY = "tc_auth_hint";
+
+export const dismissPwaLoader = () => {
+  const loader = document.getElementById("pwa-loader");
+  if (loader && loader.dataset.dismissed !== "1") {
+    loader.dataset.dismissed = "1";
+    loader.style.opacity = "0";
+    loader.style.visibility = "hidden";
+    loader.style.pointerEvents = "none";
+    setTimeout(() => loader.remove(), 220);
+  }
+};
+
 export const useAuth = () => {
   const { setUser, setIsAdmin, setAuthLoading, setIsLoading } = useStore();
 
   useEffect(() => {
+    const hasAdminHint = typeof window !== "undefined" && localStorage.getItem(AUTH_HINT_KEY) === "1";
+
+    // Public visitors do not need to wait for Firebase Auth roundtrip before seeing the landing page
+    if (!hasAdminHint) {
+      requestAnimationFrame(() => dismissPwaLoader());
+    }
+
     const safetyTimeout = setTimeout(() => {
-      const loader = document.getElementById("pwa-loader");
-      if (loader && loader.style.opacity !== "0") {
-        loader.style.opacity = "0";
-        loader.style.visibility = "hidden";
-        setTimeout(() => loader.remove(), 500);
-        setAuthLoading(false);
-      }
-    }, 8000);
+      dismissPwaLoader();
+      setAuthLoading(false);
+    }, 3500);
 
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       clearTimeout(safetyTimeout);
       setUser(currentUser);
-      
-      if (currentUser && currentUser.email) {
-        if (isAdminEmail(currentUser.email)) {
-          setIsAdmin(true);
-        } else {
-          setIsAdmin(false);
-          setIsLoading(false);
-        }
+
+      if (currentUser && currentUser.email && isAdminEmail(currentUser.email)) {
+        try {
+          localStorage.setItem(AUTH_HINT_KEY, "1");
+        } catch {}
+        setIsAdmin(true);
       } else {
+        try {
+          localStorage.removeItem(AUTH_HINT_KEY);
+        } catch {}
         setIsAdmin(false);
         setIsLoading(false);
       }
       setAuthLoading(false);
-
-      const loader = document.getElementById("pwa-loader");
-      if (loader) {
-        loader.style.opacity = "0";
-        loader.style.visibility = "hidden";
-        setTimeout(() => loader.remove(), 500);
-      }
+      dismissPwaLoader();
     });
 
     return () => {

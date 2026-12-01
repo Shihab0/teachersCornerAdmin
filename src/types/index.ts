@@ -85,4 +85,26 @@ export interface TuitionRequest {
   createdAt: number;
 }
 
-export type Tab = "dashboard" | "add" | "revenue" | "stats" | "teachers" | "requests" | "admin_requests" | "admin_pending_teachers";
+export type BlogStatus = "Draft" | "Published";
+
+export interface BlogPost {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  category: string;
+  coverImage: string;
+  authorName: string;
+  readTimeMinutes: number;
+  status: BlogStatus;
+  seoTitle: string;
+  metaDescription: string;
+  keywords: string;
+  createdAt: number;
+  updatedAt: number;
+  publishedAt?: number;
+  isStarter?: boolean;
+}
+
+export type Tab = "dashboard" | "add" | "revenue" | "stats" | "teachers" | "requests" | "admin_requests" | "admin_pending_teachers" | "admin_blog";

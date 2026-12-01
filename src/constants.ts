@@ -6,6 +6,7 @@ export const COLLECTIONS = {
   EXPENSES: `artifacts/${appId}/public/data/tc_expenses`,
   TEACHERS: `artifacts/${appId}/public/data/tc_teachers`,
   REQUESTS: `artifacts/${appId}/public/data/tc_tuition_requests`,
+  BLOG_POSTS: `artifacts/${appId}/public/data/tc_blog_posts`,
   AREA_STATS: `artifacts/${appId}/public/data/tc_area_stats`,
   CONNECTION_TEST: `artifacts/${appId}/public/data/connection_test`,
 };

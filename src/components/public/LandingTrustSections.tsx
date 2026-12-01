@@ -67,6 +67,8 @@ export const WhyChooseUsBento: React.FC<{ onRequestTutor: () => void }> = ({
                   src={studyEnvironmentImg}
                   alt="পাঠ্যবই ও পড়ার রুটিনসহ পড়াশোনার প্রস্তুতি"
                   className="w-full h-full object-cover"
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   onError={() => setImgError(true)}
                 />

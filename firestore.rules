@@ -70,6 +70,23 @@ service cloud.firestore {
         && data.title is string && data.title.size() <= 300;
     }
 
+    function isValidBlogPostWrite() {
+      let data = request.resource.data;
+      return data.keys().hasAll(['title', 'slug', 'content', 'status'])
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 250
+        && data.slug is string && data.slug.size() > 0 && data.slug.size() <= 200
+        && data.slug.matches('^[a-z0-9-]+$')
+        && data.content is string && data.content.size() > 0 && data.content.size() <= 60000
+        && data.status in ["Draft", "Published"]
+        && (!("excerpt" in data) || (data.excerpt is string && data.excerpt.size() <= 600))
+        && (!("category" in data) || (data.category is string && data.category.size() <= 100))
+        && (!("coverImage" in data) || (data.coverImage is string && data.coverImage.size() <= 350000))
+        && (!("authorName" in data) || (data.authorName is string && data.authorName.size() <= 120))
+        && (!("seoTitle" in data) || (data.seoTitle is string && data.seoTitle.size() <= 200))
+        && (!("metaDescription" in data) || (data.metaDescription is string && data.metaDescription.size() <= 400))
+        && (!("keywords" in data) || (data.keywords is string && data.keywords.size() <= 500));
+    }
+
     // Collection Rules
 
     // 1. Teachers Collection
@@ -134,6 +151,13 @@ service cloud.firestore {
     match /artifacts/{appId}/public/data/tc_area_stats/{docId} {
       allow read, get, list: if true;
       allow write: if isAdmin();
+    }
+
+    // 4b. SEO Blog Posts Collection
+    match /artifacts/{appId}/public/data/tc_blog_posts/{docId} {
+      allow get, list: if isAdmin() || resource.data.status == "Published";
+      allow create, update: if isAdmin() && isValidBlogPostWrite();
+      allow delete: if isAdmin();
     }
 
     // 5. Connection Test

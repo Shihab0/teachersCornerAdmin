@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Icon } from "../ui/Icon";
-import { Smartphone, LogOut, Moon, Sun, ClipboardList, GraduationCap, ChevronDown, RotateCcw } from "lucide-react";
+import { Smartphone, LogOut, Moon, Sun, ClipboardList, GraduationCap, ChevronDown, BookOpen } from "lucide-react";
 import { useStore } from "../../store/useStore";
 import { cn } from "../../lib/utils";
 
@@ -10,7 +10,7 @@ interface HeaderProps {
 }
 
 export const Header = ({ onLogout, onInstall }: HeaderProps) => {
-  const { user, isDarkMode, toggleDarkMode, setActiveTab } = useStore();
+  const { user, isDarkMode, toggleDarkMode, activeTab, setActiveTab } = useStore();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -39,8 +39,25 @@ export const Header = ({ onLogout, onInstall }: HeaderProps) => {
       </div>
       <div className="flex items-center space-x-2">
         <button
+          onClick={() => setActiveTab("admin_blog")}
+          className={cn(
+            "w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300",
+            activeTab === "admin_blog"
+              ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/20"
+              : "bg-slate-100/50 dark:bg-slate-800/50 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400"
+          )}
+          title="SEO Blog Studio"
+        >
+          <Icon icon={BookOpen} size={20} />
+        </button>
+        <button
           onClick={() => setActiveTab("admin_requests")}
-          className="w-10 h-10 rounded-xl bg-slate-100/50 dark:bg-slate-800/50 flex items-center justify-center hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all duration-300"
+          className={cn(
+            "w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300",
+            activeTab === "admin_requests"
+              ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/20"
+              : "bg-slate-100/50 dark:bg-slate-800/50 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400"
+          )}
           title="Tuition Requests"
         >
           <Icon icon={ClipboardList} size={20} />

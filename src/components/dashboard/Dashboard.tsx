@@ -54,7 +54,6 @@ export const Dashboard = ({
     setFilterTuitionStatus,
     filterCommissionStatus,
     setFilterCommissionStatus,
-    setIsManualEntryModalOpen,
   } = useStore();
 
   const [visibleCount, setVisibleCount] = useState(20);

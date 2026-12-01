@@ -1,32 +1,77 @@
-import React, { useState, useEffect, useMemo, ChangeEvent, FormEvent } from "react";
-import { doc, addDoc, updateDoc, deleteDoc, collection, getDocs, getDocFromServer, getDoc, setDoc, runTransaction } from "firebase/firestore";
-import { auth, db, appId, handleFirestoreError, OperationType } from "./lib/firebase";
+import React, { Suspense, useState, useEffect, ChangeEvent, FormEvent } from "react";
+import { doc, addDoc, updateDoc, deleteDoc, collection, getDocs, getDocFromServer, getDoc, setDoc } from "firebase/firestore";
+import { db, appId, handleFirestoreError, OperationType } from "./lib/firebase";
 import { Toaster, toast } from "sonner";
 import { cn } from "./lib/utils";
 import { updateAreaStat } from "./lib/areaUtils";
-import { Deal, Expense, HistoryEntry, Teacher, TuitionRequest } from "./types";
-import { Header } from "./components/layout/Header";
-import { Dashboard } from "./components/dashboard/Dashboard";
-import { AddDeal } from "./components/add/AddDeal";
-import { Revenue } from "./components/revenue/Revenue";
-import { Stats } from "./components/stats/Stats";
-import { TeacherList } from "./components/teachers/TeacherList";
-import { RequestsList } from "./components/admin/RequestsList";
-import { PendingTeachersList } from "./components/admin/PendingTeachersList";
-import { HistoryModal } from "./components/modals/HistoryModal";
-import { ConfirmDialog } from "./components/modals/ConfirmDialog";
-import { PaymentModal } from "./components/modals/PaymentModal";
+import { Deal, Teacher, TuitionRequest } from "./types";
 import { Login } from "./components/auth/Login";
-import { TeacherModal } from "./components/modals/TeacherModal";
 import { Loader2 } from "lucide-react";
 import { useStore } from "./store/useStore";
-import { useAuth } from "./hooks/useAuth";
+import { AUTH_HINT_KEY, useAuth } from "./hooks/useAuth";
 import { useTuitionDeals } from "./hooks/useTuitionDeals";
 import { useExpenses } from "./hooks/useExpenses";
 import { useTeachers } from "./hooks/useTeachers";
 import { useTuitionRequests } from "./hooks/useTuitionRequests";
 import { COLLECTIONS } from "./constants";
-import { Footer } from "./components/layout/Footer";
+
+const Header = React.lazy(() =>
+  import("./components/layout/Header").then((m) => ({ default: m.Header }))
+);
+const Footer = React.lazy(() =>
+  import("./components/layout/Footer").then((m) => ({ default: m.Footer }))
+);
+const Dashboard = React.lazy(() =>
+  import("./components/dashboard/Dashboard").then((m) => ({ default: m.Dashboard }))
+);
+const AddDeal = React.lazy(() =>
+  import("./components/add/AddDeal").then((m) => ({ default: m.AddDeal }))
+);
+const Revenue = React.lazy(() =>
+  import("./components/revenue/Revenue").then((m) => ({ default: m.Revenue }))
+);
+const Stats = React.lazy(() =>
+  import("./components/stats/Stats").then((m) => ({ default: m.Stats }))
+);
+const TeacherList = React.lazy(() =>
+  import("./components/teachers/TeacherList").then((m) => ({ default: m.TeacherList }))
+);
+const RequestsList = React.lazy(() =>
+  import("./components/admin/RequestsList").then((m) => ({ default: m.RequestsList }))
+);
+const PendingTeachersList = React.lazy(() =>
+  import("./components/admin/PendingTeachersList").then((m) => ({
+    default: m.PendingTeachersList,
+  }))
+);
+const BlogManager = React.lazy(() =>
+  import("./components/admin/BlogManager").then((m) => ({
+    default: m.BlogManager,
+  }))
+);
+const HistoryModal = React.lazy(() =>
+  import("./components/modals/HistoryModal").then((m) => ({ default: m.HistoryModal }))
+);
+const ConfirmDialog = React.lazy(() =>
+  import("./components/modals/ConfirmDialog").then((m) => ({ default: m.ConfirmDialog }))
+);
+const PaymentModal = React.lazy(() =>
+  import("./components/modals/PaymentModal").then((m) => ({ default: m.PaymentModal }))
+);
+const TeacherModal = React.lazy(() =>
+  import("./components/modals/TeacherModal").then((m) => ({ default: m.TeacherModal }))
+);
+
+const AdminViewFallback = () => (
+  <div className="flex-1 flex items-center justify-center py-20">
+    <div className="text-center">
+      <Loader2 className="w-8 h-8 animate-spin text-emerald-600 mx-auto mb-2" />
+      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+        লোড হচ্ছে...
+      </p>
+    </div>
+  </div>
+);
 
 export default function App() {
   const {
@@ -54,7 +99,17 @@ export default function App() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
   // UI States
-  const [confirmDialog, setConfirmDialog] = useState({
+  const [confirmDialog, setConfirmDialog] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    onConfirm: () => void;
+    onCancel: () => void;
+    isDanger: boolean;
+    confirmText?: string;
+    cancelText?: string;
+    showCancel?: boolean;
+  }>({
     isOpen: false,
     title: "",
     message: "",
@@ -610,7 +665,9 @@ export default function App() {
     }
   };
 
-  if (authLoading || (isAdmin && isLoading)) {
+  const hasAdminHint = typeof window !== "undefined" && localStorage.getItem(AUTH_HINT_KEY) === "1";
+
+  if ((authLoading && hasAdminHint) || (isAdmin && isLoading)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-900">
         <div className="text-center">
@@ -637,71 +694,74 @@ export default function App() {
           toggleDarkMode={toggleDarkMode}
         />
       ) : (
-        <>
+        <Suspense fallback={<AdminViewFallback />}>
           <Header 
             onLogout={handleLogout} 
             onInstall={handleInstallClick} 
           />
           
           <main className="flex-1 overflow-y-auto pb-24 no-scrollbar">
-            {activeTab === "dashboard" && (
-              <Dashboard 
-                onEdit={handleEditClick} 
-                onDelete={deleteDeal} 
-                onStatusChange={changeTuitionStatus} 
-                onHistoryClick={(data) => setHistoryModalData(data)}
-                onPayment={(id) => setPaymentModalDealId(id)} 
-                onUndoPayment={handleUndoPayment}
-              />
-            )}
-            {activeTab === "add" && (
-              <AddDeal 
-                formData={formData} 
-                onInputChange={handleInputChange} 
-                onSubmit={handleAddDeal} 
-                isEditing={isEditing} 
-                idError={idError} 
-                onCancel={() => { setIsEditing(false); setEditId(null); setActiveTab("dashboard"); }} 
-                onDelete={handleDeleteFromEdit}
-                setFormData={setFormData}
-                setIdError={setIdError}
-              />
-            )}
-            {activeTab === "revenue" && (
-              <Revenue 
-                onHistoryClick={(data) => setHistoryModalData(data)}
-              />
-            )}
-            {activeTab === "stats" && (
-              <Stats 
-                deals={deals} 
-                teachers={teachers} 
-              />
-            )}
-            {activeTab === "teachers" && (
-              <TeacherList 
-                teachers={teachers} 
-                onAddTeacher={() => { setEditingTeacher(null); setIsTeacherModalOpen(true); }} 
-                onEditTeacher={isAdmin ? handleEditTeacherClick : undefined}
-                onUpdateStatus={isAdmin ? handleUpdateTeacherStatus : undefined}
-                onDelete={isAdmin ? handleDeleteTeacher : undefined}
-              />
-            )}
-            {activeTab === "admin_requests" && (
-              <RequestsList 
-                requests={tuitionRequests} 
-                onUpdateStatus={handleUpdateTuitionRequestStatus} 
-                onDelete={handleDeleteTuitionRequest} 
-                onAddRequest={handleAddManualTuitionRequest}
-              />
-            )}
-            {activeTab === "admin_pending_teachers" && (
-              <PendingTeachersList 
-                teachers={teachers} 
-                onUpdateStatus={handleUpdateTeacherStatus} 
-                onDelete={handleDeleteTeacher} 
-              />
-            )}
+            <Suspense fallback={<AdminViewFallback />}>
+              {activeTab === "dashboard" && (
+                <Dashboard 
+                  onEdit={handleEditClick} 
+                  onDelete={deleteDeal} 
+                  onStatusChange={changeTuitionStatus} 
+                  onHistoryClick={(data) => setHistoryModalData(data)}
+                  onPayment={(id) => setPaymentModalDealId(id)} 
+                  onUndoPayment={handleUndoPayment}
+                />
+              )}
+              {activeTab === "add" && (
+                <AddDeal 
+                  formData={formData} 
+                  onInputChange={handleInputChange} 
+                  onSubmit={handleAddDeal} 
+                  isEditing={isEditing} 
+                  idError={idError} 
+                  onCancel={() => { setIsEditing(false); setEditId(null); setActiveTab("dashboard"); }} 
+                  onDelete={handleDeleteFromEdit}
+                  setFormData={setFormData}
+                  setIdError={setIdError}
+                />
+              )}
+              {activeTab === "revenue" && (
+                <Revenue 
+                  onHistoryClick={(data) => setHistoryModalData(data)}
+                />
+              )}
+              {activeTab === "stats" && (
+                <Stats 
+                  deals={deals} 
+                  teachers={teachers} 
+                />
+              )}
+              {activeTab === "teachers" && (
+                <TeacherList 
+                  teachers={teachers} 
+                  onAddTeacher={() => { setEditingTeacher(null); setIsTeacherModalOpen(true); }} 
+                  onEditTeacher={isAdmin ? handleEditTeacherClick : undefined}
+                  onUpdateStatus={isAdmin ? handleUpdateTeacherStatus : undefined}
+                  onDelete={isAdmin ? handleDeleteTeacher : undefined}
+                />
+              )}
+              {activeTab === "admin_requests" && (
+                <RequestsList 
+                  requests={tuitionRequests} 
+                  onUpdateStatus={handleUpdateTuitionRequestStatus} 
+                  onDelete={handleDeleteTuitionRequest} 
+                  onAddRequest={handleAddManualTuitionRequest}
+                />
+              )}
+              {activeTab === "admin_pending_teachers" && (
+                <PendingTeachersList 
+                  teachers={teachers} 
+                  onUpdateStatus={handleUpdateTeacherStatus} 
+                  onDelete={handleDeleteTeacher} 
+                />
+              )}
+              {activeTab === "admin_blog" && <BlogManager />}
+            </Suspense>
           </main>
 
           <Footer 
@@ -709,18 +769,34 @@ export default function App() {
             onEntryClick={() => setActiveTab("add")} 
             onInstall={handleInstallClick} 
           />
-        </>
+        </Suspense>
       )}
 
-      <PaymentModal onConfirm={processPayment} />
-      <HistoryModal />
-      <ConfirmDialog {...confirmDialog} />
-      <TeacherModal 
-        onAdd={handleAddTeacher} 
-        isOpen={isTeacherModalOpen}
-        onClose={() => { setIsTeacherModalOpen(false); setEditingTeacher(null); }}
-        initialData={editingTeacher || undefined}
-      />
+      {paymentModalDealId && (
+        <Suspense fallback={null}>
+          <PaymentModal onConfirm={processPayment} />
+        </Suspense>
+      )}
+      {historyModalData && (
+        <Suspense fallback={null}>
+          <HistoryModal />
+        </Suspense>
+      )}
+      {confirmDialog.isOpen && (
+        <Suspense fallback={null}>
+          <ConfirmDialog {...confirmDialog} />
+        </Suspense>
+      )}
+      {isTeacherModalOpen && (
+        <Suspense fallback={null}>
+          <TeacherModal 
+            onAdd={handleAddTeacher} 
+            isOpen={isTeacherModalOpen}
+            onClose={() => { setIsTeacherModalOpen(false); setEditingTeacher(null); }}
+            initialData={editingTeacher || undefined}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
