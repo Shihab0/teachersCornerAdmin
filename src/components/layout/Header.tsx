@@ -1,15 +1,16 @@
 import { useState, useRef, useEffect } from "react";
 import { Icon } from "../ui/Icon";
-import { Smartphone, LogOut, Moon, Sun, ClipboardList, GraduationCap, ChevronDown, BookOpen } from "lucide-react";
+import { Smartphone, LogOut, Moon, Sun, ClipboardList, GraduationCap, ChevronDown, BookOpen, Globe } from "lucide-react";
 import { useStore } from "../../store/useStore";
 import { cn } from "../../lib/utils";
 
 interface HeaderProps {
   onLogout: () => void;
   onInstall: () => void;
+  onViewPublicSite: () => void;
 }
 
-export const Header = ({ onLogout, onInstall }: HeaderProps) => {
+export const Header = ({ onLogout, onInstall, onViewPublicSite }: HeaderProps) => {
   const { user, isDarkMode, toggleDarkMode, activeTab, setActiveTab } = useStore();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -90,9 +91,15 @@ export const Header = ({ onLogout, onInstall }: HeaderProps) => {
               </div>
               <button
                 onClick={() => { onInstall(); setIsDropdownOpen(false); }}
-                className="w-full text-left px-6 py-4 text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 font-bold flex items-center transition-colors"
+                className="w-full text-left px-6 py-4 text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 font-bold flex items-center transition-colors border-b border-slate-50 dark:border-slate-800"
               >
                 <Icon icon={Smartphone} size={18} className="mr-3" /> অ্যাপ ইনস্টল করুন
+              </button>
+              <button
+                onClick={() => { onViewPublicSite(); setIsDropdownOpen(false); }}
+                className="w-full text-left px-6 py-4 text-sm text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 font-bold flex items-center transition-colors border-b border-slate-50 dark:border-slate-800"
+              >
+                <Icon icon={Globe} size={18} className="mr-3" /> পাবলিক হোমপেজ দেখুন
               </button>
               <button
                 onClick={() => { onLogout(); setIsDropdownOpen(false); }}

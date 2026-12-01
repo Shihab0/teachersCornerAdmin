@@ -160,6 +160,8 @@ interface LoginProps {
   teachers?: any[];
   isDarkMode: boolean;
   toggleDarkMode: () => void;
+  isAdminLoggedIn?: boolean;
+  onReturnToAdmin?: () => void;
 }
 
 export const Login = ({
@@ -169,6 +171,8 @@ export const Login = ({
   teachers = [],
   isDarkMode,
   toggleDarkMode,
+  isAdminLoggedIn = false,
+  onReturnToAdmin,
 }: LoginProps) => {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [showGuardianModal, setShowGuardianModal] = useState(false);
@@ -1109,7 +1113,7 @@ export const Login = ({
               </a>
               <button
                 type="button"
-                onClick={handleLogin}
+                onClick={isAdminLoggedIn && onReturnToAdmin ? onReturnToAdmin : handleLogin}
                 disabled={isLoggingIn}
                 className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
               >
@@ -1118,7 +1122,7 @@ export const Login = ({
                 ) : (
                   <LogIn className="w-3.5 h-3.5" />
                 )}
-                <span>Admin Login</span>
+                <span>{isAdminLoggedIn && onReturnToAdmin ? "Admin Panel" : "Admin Login"}</span>
               </button>
             </div>
 
@@ -1128,6 +1132,17 @@ export const Login = ({
           </div>
         </div>
       </footer>
+
+      {isAdminLoggedIn && onReturnToAdmin && (
+        <button
+          type="button"
+          onClick={onReturnToAdmin}
+          className="fixed bottom-4 right-4 z-50 px-4 py-2.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl font-bold text-xs shadow-lg border border-slate-700/40 dark:border-slate-200 hover:opacity-90 transition-opacity inline-flex items-center gap-2 cursor-pointer"
+        >
+          <LogIn className="w-3.5 h-3.5" />
+          <span>এডমিন প্যানেলে ফিরুন</span>
+        </button>
+      )}
 
       {showGuardianModal && (
         <Suspense fallback={<ModalLoadingFallback />}>

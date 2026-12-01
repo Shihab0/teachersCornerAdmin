@@ -95,8 +95,15 @@ export default function App() {
   useTeachers();
   useTuitionRequests();
 
-  // App Install States
+  // App Install & Public Preview States
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [previewPublicSite, setPreviewPublicSite] = useState(false);
+
+  useEffect(() => {
+    if (!isAdmin) {
+      setPreviewPublicSite(false);
+    }
+  }, [isAdmin]);
 
   // UI States
   const [confirmDialog, setConfirmDialog] = useState<{
@@ -678,10 +685,12 @@ export default function App() {
     );
   }
 
+  const showAdminShell = isAdmin && !previewPublicSite;
+
   return (
     <div
       className={cn(
-        isAdmin
+        showAdminShell
           ? "flex flex-col h-screen max-w-screen-xl mx-auto bg-gray-50 dark:bg-slate-950 overflow-hidden shadow-2xl transition-colors duration-500"
           : "min-h-screen w-full bg-[#fdfdfd] dark:bg-[#020617] transition-colors duration-300",
         isDarkMode && "dark"
@@ -689,7 +698,7 @@ export default function App() {
     >
       <Toaster position="top-center" richColors />
       
-      {!isAdmin ? (
+      {!showAdminShell ? (
         <Login 
           user={user} 
           onLogin={handleLogin} 
@@ -699,12 +708,20 @@ export default function App() {
           teachers={teachers}
           isDarkMode={isDarkMode}
           toggleDarkMode={toggleDarkMode}
+          isAdminLoggedIn={isAdmin}
+          onReturnToAdmin={() => setPreviewPublicSite(false)}
         />
       ) : (
         <Suspense fallback={<AdminViewFallback />}>
           <Header 
             onLogout={handleLogout} 
-            onInstall={handleInstallClick} 
+            onInstall={handleInstallClick}
+            onViewPublicSite={() => {
+              if (window.location.pathname !== "/") {
+                window.history.pushState({}, "", "/");
+              }
+              setPreviewPublicSite(true);
+            }}
           />
           
           <main className="flex-1 overflow-y-auto pb-24 no-scrollbar">
