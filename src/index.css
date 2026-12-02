@@ -3,8 +3,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", "Hind Siliguri", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Outfit", "Hind Siliguri", sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Bengali", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+  --font-editorial: "Noto Sans Bengali", "Plus Jakarta Sans", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
   --color-primary: #0f172a; /* slate-900 */
   --color-accent: #10b981; /* emerald-500 */
@@ -77,6 +78,13 @@
 }
 
 @layer utilities {
+  .font-editorial {
+    font-family: var(--font-editorial);
+    letter-spacing: 0;
+    font-feature-settings: "kern" 1, "liga" 1;
+    text-rendering: optimizeLegibility;
+  }
+
   .glass {
     @apply bg-white/80 dark:bg-slate-900/80 backdrop-blur-2xl border border-white/20 dark:border-slate-800/20;
   }

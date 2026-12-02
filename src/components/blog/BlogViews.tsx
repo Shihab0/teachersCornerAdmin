@@ -54,7 +54,7 @@ const BlogPostCard: React.FC<BlogCardProps> = ({ post, onSelect }) => {
           )}
         </div>
 
-        <div className="p-5 sm:p-6 space-y-2.5">
+        <div className="p-5 sm:p-6 space-y-3 font-editorial">
           {/* Zero-pill metadata */}
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-slate-500 dark:text-slate-400">
             <span className="font-semibold text-emerald-700 dark:text-emerald-400">
@@ -66,17 +66,17 @@ const BlogPostCard: React.FC<BlogCardProps> = ({ post, onSelect }) => {
             </span>
           </div>
 
-          <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug line-clamp-2 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
+          <h3 className="font-editorial text-[17px] sm:text-[19px] font-bold tracking-normal text-slate-900 dark:text-white leading-[1.48] line-clamp-2 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
             {post.title}
           </h3>
 
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-3">
+          <p className="font-editorial text-[14px] sm:text-[15px] text-slate-600 dark:text-slate-300/90 leading-[1.78] tracking-normal line-clamp-3">
             {post.excerpt}
           </p>
         </div>
       </div>
 
-      <div className="px-5 sm:px-6 pb-5 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+      <div className="px-5 sm:px-6 pb-5 pt-3.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-editorial">
         <span>{formatBengaliDate(post.publishedAt || post.createdAt)}</span>
         <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400">
           <span>পড়ুন</span>
@@ -117,11 +117,11 @@ export const FeaturedBlogSection: React.FC<FeaturedBlogSectionProps> = ({
     >
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 md:mb-10">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide mb-2">
+          <div className="max-w-2xl font-editorial">
+            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-normal mb-2">
               টিউশন ও পড়াশোনার গাইড
             </p>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
+            <h2 className="font-editorial text-2xl sm:text-3xl md:text-[34px] font-bold text-slate-900 dark:text-white tracking-normal leading-[1.36] text-balance">
               অভিভাবক ও শিক্ষকদের জন্য দরকারি পরামর্শ
             </h2>
           </div>
@@ -232,14 +232,14 @@ export const BlogArchivePage: React.FC<BlogArchivePageProps> = ({
           </span>
         </div>
 
-        <header className="max-w-3xl space-y-3">
-          <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide">
+        <header className="max-w-3xl space-y-3.5 font-editorial">
+          <p className="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400 tracking-normal">
             Teacher&apos;s Corner টিউশন গাইড · কিশোরগঞ্জ
           </p>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance leading-[1.18]">
+          <h1 className="font-editorial text-2xl sm:text-4xl md:text-[42px] font-bold text-slate-900 dark:text-white tracking-normal text-balance leading-[1.34]">
             টিউটর নির্বাচন, বেতন কাঠামো ও পড়াশোনার পরামর্শ
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
+          <p className="font-editorial text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-[1.8] tracking-normal">
             কিশোরগঞ্জের অভিভাবক ও শিক্ষকদের জন্য নিয়মিত প্রকাশিত বাস্তবভিত্তিক গাইডলাইন ও টিপস।
           </p>
         </header>
@@ -350,6 +350,8 @@ export const BlogPostReaderPage: React.FC<BlogPostReaderPageProps> = ({
   onRequestTutor,
   onJoinTeacher,
 }) => {
+  const [readProgress, setReadProgress] = useState(0);
+
   const post = useMemo(
     () => posts.find((p) => p.slug === slug),
     [posts, slug]
@@ -359,6 +361,19 @@ export const BlogPostReaderPage: React.FC<BlogPostReaderPageProps> = ({
     () => posts.filter((p) => p.slug !== slug).slice(0, 2),
     [posts, slug]
   );
+
+  useEffect(() => {
+    const updateProgress = () => {
+      const doc = document.documentElement;
+      const scrollTop = window.scrollY || doc.scrollTop;
+      const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const pct = Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100));
+      setReadProgress(pct);
+    };
+    updateProgress();
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    return () => window.removeEventListener("scroll", updateProgress);
+  }, [slug]);
 
   // Sync dynamic SEO meta tags & Schema.org BlogPosting JSON-LD
   useEffect(() => {
@@ -469,11 +484,18 @@ export const BlogPostReaderPage: React.FC<BlogPostReaderPageProps> = ({
   };
 
   return (
-    <main className="py-10 sm:py-16 px-4 sm:px-6 bg-[#fdfdfd] dark:bg-[#020617] min-h-[75vh] transition-colors">
-      <article className="max-w-4xl mx-auto space-y-10">
-        {/* Top Breadcrumb */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
-          <div className="flex items-center gap-4 text-xs sm:text-sm font-bold">
+    <main className="py-8 sm:py-16 px-4 sm:px-6 bg-[#fdfdfd] dark:bg-[#020617] min-h-[75vh] transition-colors font-editorial">
+      {/* Subtle Top Reading Progress Bar */}
+      <div
+        aria-hidden="true"
+        className="fixed top-0 left-0 h-[3px] bg-emerald-600 dark:bg-emerald-400 z-50 transition-[width] duration-150 pointer-events-none"
+        style={{ width: `${readProgress}%` }}
+      />
+
+      <article className="max-w-4xl mx-auto space-y-8 sm:space-y-12">
+        {/* Top Breadcrumb & Share Controls */}
+        <div className="max-w-[740px] mx-auto flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm font-bold">
             <button
               type="button"
               onClick={onOpenBlogIndex}
@@ -513,9 +535,9 @@ export const BlogPostReaderPage: React.FC<BlogPostReaderPageProps> = ({
           </div>
         </div>
 
-        {/* Article Header */}
-        <header className="space-y-4">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        {/* Centered Editorial Article Header */}
+        <header className="max-w-[740px] mx-auto space-y-5">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
             <span className="font-bold text-emerald-700 dark:text-emerald-400">
               {post.category}
             </span>
@@ -533,19 +555,19 @@ export const BlogPostReaderPage: React.FC<BlogPostReaderPageProps> = ({
             )}
           </div>
 
-          <h1 className="text-2xl sm:text-4xl md:text-[2.6rem] font-extrabold text-slate-900 dark:text-white tracking-tight text-balance leading-[1.2]">
+          <h1 className="font-editorial text-[26px] sm:text-[34px] md:text-[40px] font-bold text-slate-950 dark:text-white tracking-normal text-balance leading-[1.36]">
             {post.title}
           </h1>
 
           {post.excerpt && (
-            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-400 leading-relaxed max-w-3xl">
+            <p className="font-editorial text-[16.5px] sm:text-[19px] text-slate-600 dark:text-slate-300 leading-[1.85] tracking-normal font-normal pb-2">
               {post.excerpt}
             </p>
           )}
         </header>
 
         {/* Cover Image */}
-        <div className="aspect-[16/9] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
+        <div className="max-w-4xl mx-auto aspect-[16/9] rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
           <img
             src={resolveBlogCoverImage(post)}
             alt={post.title}
@@ -556,20 +578,20 @@ export const BlogPostReaderPage: React.FC<BlogPostReaderPageProps> = ({
         </div>
 
         {/* Safe Formatted Article Content */}
-        <div className="pt-2">
+        <div className="max-w-[740px] mx-auto pt-2 sm:pt-4">
           <RichArticleBody content={post.content} />
         </div>
 
         {/* Bottom Share & Conversion Callout */}
-        <section className="mt-12 p-7 sm:p-8 rounded-2xl bg-slate-50/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-1.5 max-w-xl">
+        <section className="max-w-[740px] mx-auto mt-12 p-6 sm:p-8 rounded-2xl bg-slate-50/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-xl font-editorial">
             <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
               Teacher&apos;s Corner কিশোরগঞ্জ
             </p>
-            <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
+            <h2 className="font-editorial text-xl sm:text-2xl font-bold tracking-normal leading-[1.4] text-slate-900 dark:text-white">
               কিশোরগঞ্জে যাচাইকৃত গৃহশিক্ষক বা টিউশন খুঁজছেন?
             </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="font-editorial text-sm sm:text-[15px] text-slate-600 dark:text-slate-300 leading-[1.8]">
               অভিভাবকরা সম্পূর্ণ ফ্রি-তে টিউটর রিকোয়েস্ট করতে পারবেন এবং শিক্ষকরা ১ মিনিটেই সিভি জমা দিতে পারবেন।
             </p>
           </div>
@@ -596,9 +618,9 @@ export const BlogPostReaderPage: React.FC<BlogPostReaderPageProps> = ({
 
         {/* Related Posts */}
         {relatedPosts.length > 0 && (
-          <section className="pt-8 border-t border-slate-200 dark:border-slate-800 space-y-6">
+          <section className="max-w-4xl mx-auto pt-10 border-t border-slate-200 dark:border-slate-800 space-y-6">
             <div className="flex items-center justify-between gap-4">
-              <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
+              <h2 className="font-editorial text-xl sm:text-2xl font-bold tracking-normal text-slate-900 dark:text-white">
                 আরও পড়ুন
               </h2>
               <button

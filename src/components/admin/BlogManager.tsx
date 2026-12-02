@@ -396,28 +396,30 @@ export const BlogManager: React.FC = () => {
         </div>
 
         {editorTab === "preview" ? (
-          <div className="p-6 sm:p-10 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6 max-w-4xl mx-auto">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                {previewPost.category}
-              </span>
-              <span>·</span>
-              <span className="font-mono tabular-nums">
-                {previewPost.readTimeMinutes} মিনিট পড়া
-              </span>
-              <span>·</span>
-              <span>{previewPost.authorName}</span>
+          <div className="p-6 sm:p-10 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-8 max-w-4xl mx-auto font-editorial">
+            <div className="max-w-[740px] mx-auto space-y-4">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                  {previewPost.category}
+                </span>
+                <span>·</span>
+                <span className="font-mono tabular-nums">
+                  {previewPost.readTimeMinutes} মিনিট পড়া
+                </span>
+                <span>·</span>
+                <span>{previewPost.authorName}</span>
+              </div>
+
+              <h1 className="font-editorial text-2xl sm:text-4xl font-bold tracking-normal text-slate-950 dark:text-white leading-[1.36]">
+                {previewPost.title}
+              </h1>
+
+              {previewPost.excerpt && (
+                <p className="font-editorial text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-[1.85] tracking-normal font-normal">
+                  {previewPost.excerpt}
+                </p>
+              )}
             </div>
-
-            <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white leading-tight">
-              {previewPost.title}
-            </h1>
-
-            {previewPost.excerpt && (
-              <p className="text-base text-slate-600 dark:text-slate-400 leading-relaxed">
-                {previewPost.excerpt}
-              </p>
-            )}
 
             <div className="aspect-[16/9] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800">
               <img
@@ -427,7 +429,9 @@ export const BlogManager: React.FC = () => {
               />
             </div>
 
-            <RichArticleBody content={previewPost.content} />
+            <div className="max-w-[740px] mx-auto pt-2">
+              <RichArticleBody content={previewPost.content} />
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

@@ -22,7 +22,7 @@ function renderInlineFormatting(text: string): React.ReactNode[] {
       nodes.push(
         <strong
           key={`b-${keyCounter++}`}
-          className="font-bold text-slate-900 dark:text-white"
+          className="font-bold text-slate-950 dark:text-white"
         >
           {token.slice(2, -2)}
         </strong>
@@ -46,7 +46,7 @@ function renderInlineFormatting(text: string): React.ReactNode[] {
               href={safeHref}
               target={isExternal ? "_blank" : undefined}
               rel={isExternal ? "noopener noreferrer" : undefined}
-              className="font-semibold text-emerald-700 dark:text-emerald-400 underline underline-offset-4 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors"
+              className="font-semibold text-emerald-700 dark:text-emerald-400 underline decoration-emerald-500/40 underline-offset-4 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors"
             >
               {label}
             </a>
@@ -84,12 +84,24 @@ export const RichArticleBody: React.FC<RichArticleBodyProps> = ({ content }) => 
       continue;
     }
 
+    // Horizontal Divider
+    if (/^(-{3,}|\*{3,})$/.test(line)) {
+      elements.push(
+        <hr
+          key={`hr-${blockKey++}`}
+          className="my-8 border-slate-200/80 dark:border-slate-800"
+        />
+      );
+      i++;
+      continue;
+    }
+
     // Heading H2
     if (line.startsWith("## ")) {
       elements.push(
         <h2
           key={`h2-${blockKey++}`}
-          className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight pt-5 pb-1 text-balance"
+          className="font-editorial text-[21px] sm:text-[26px] font-bold tracking-normal leading-[1.42] text-slate-950 dark:text-white pt-6 sm:pt-8 pb-2.5 border-b border-slate-200/80 dark:border-slate-800/80 text-balance"
         >
           {renderInlineFormatting(line.slice(3).trim())}
         </h2>
@@ -103,7 +115,7 @@ export const RichArticleBody: React.FC<RichArticleBodyProps> = ({ content }) => 
       elements.push(
         <h3
           key={`h3-${blockKey++}`}
-          className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight pt-3"
+          className="font-editorial text-[18px] sm:text-[21px] font-bold tracking-normal leading-[1.45] text-slate-900 dark:text-slate-100 pt-3 sm:pt-4"
         >
           {renderInlineFormatting(line.slice(4).trim())}
         </h3>
@@ -122,7 +134,7 @@ export const RichArticleBody: React.FC<RichArticleBodyProps> = ({ content }) => 
       elements.push(
         <blockquote
           key={`bq-${blockKey++}`}
-          className="my-4 p-5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed"
+          className="font-editorial my-6 sm:my-7 px-5 sm:px-7 py-5 sm:py-6 rounded-2xl bg-emerald-50/55 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-800/60 text-[16px] sm:text-[17.5px] text-slate-800 dark:text-slate-200 leading-[1.9] tracking-normal font-medium"
         >
           {renderInlineFormatting(quoteLines.join(" "))}
         </blockquote>
@@ -140,10 +152,12 @@ export const RichArticleBody: React.FC<RichArticleBodyProps> = ({ content }) => 
       elements.push(
         <ul
           key={`ul-${blockKey++}`}
-          className="list-disc pl-5 sm:pl-6 space-y-2 text-base text-slate-700 dark:text-slate-300 leading-relaxed"
+          className="font-editorial list-disc pl-5 sm:pl-7 my-2 space-y-3.5 text-[16.5px] sm:text-[18px] text-slate-700 dark:text-slate-200/95 leading-[1.9] tracking-normal marker:text-emerald-600 dark:marker:text-emerald-400 marker:font-bold"
         >
           {items.map((item, idx) => (
-            <li key={idx}>{renderInlineFormatting(item)}</li>
+            <li key={idx} className="pl-1">
+              {renderInlineFormatting(item)}
+            </li>
           ))}
         </ul>
       );
@@ -160,10 +174,12 @@ export const RichArticleBody: React.FC<RichArticleBodyProps> = ({ content }) => 
       elements.push(
         <ol
           key={`ol-${blockKey++}`}
-          className="list-decimal pl-5 sm:pl-6 space-y-2 text-base text-slate-700 dark:text-slate-300 leading-relaxed"
+          className="font-editorial list-decimal pl-5 sm:pl-7 my-2 space-y-3.5 text-[16.5px] sm:text-[18px] text-slate-700 dark:text-slate-200/95 leading-[1.9] tracking-normal marker:text-emerald-700 dark:marker:text-emerald-400 marker:font-bold"
         >
           {items.map((item, idx) => (
-            <li key={idx}>{renderInlineFormatting(item)}</li>
+            <li key={idx} className="pl-1">
+              {renderInlineFormatting(item)}
+            </li>
           ))}
         </ol>
       );
@@ -175,6 +191,7 @@ export const RichArticleBody: React.FC<RichArticleBodyProps> = ({ content }) => 
     while (
       i < lines.length &&
       lines[i].trim() !== "" &&
+      !/^(-{3,}|\*{3,})$/.test(lines[i].trim()) &&
       !lines[i].trim().startsWith("## ") &&
       !lines[i].trim().startsWith("### ") &&
       !lines[i].trim().startsWith("> ") &&
@@ -187,12 +204,16 @@ export const RichArticleBody: React.FC<RichArticleBodyProps> = ({ content }) => 
     elements.push(
       <p
         key={`p-${blockKey++}`}
-        className="text-base sm:text-[17px] text-slate-700 dark:text-slate-300 leading-[1.8]"
+        className="font-editorial text-[16.5px] sm:text-[18.5px] text-slate-700 dark:text-slate-200/95 leading-[1.92] sm:leading-[1.96] tracking-normal font-normal"
       >
         {renderInlineFormatting(paraLines.join(" "))}
       </p>
     );
   }
 
-  return <div className="space-y-4 max-w-[70ch]">{elements}</div>;
+  return (
+    <div className="font-editorial space-y-6 sm:space-y-7 max-w-[68ch] mx-auto">
+      {elements}
+    </div>
+  );
 };
