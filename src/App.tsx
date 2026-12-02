@@ -435,46 +435,56 @@ export default function App() {
   };
 
   const changeTuitionStatus = async (id: string, newStatus: any) => {
-    const deal = deals.find(d => d.id === id);
-    const updates: any = { 
-      tuitionStatus: newStatus,
-      history: [
-        ...(deal?.history || []),
-        { date: new Date().toISOString(), log: `টিউশন স্ট্যাটাস পরিবর্তন: ${newStatus}` }
-      ]
-    };
-    if (newStatus === "Rejected") {
-      updates.commissionStatus = "Rejected";
-    }
-    await updateDoc(doc(db, COLLECTIONS.DEALS, id), updates);
-
-    // Sync public deal
-    const publicRef = doc(db, COLLECTIONS.DEALS_PUBLIC, id);
-    if (newStatus === "Confirmed" || newStatus === "Running") {
-      if (deal) {
-        await setDoc(publicRef, {
-          tuitionId: deal.tuitionId || "",
-          tutorName: deal.tutorName || "",
-          studentClass: deal.studentClass || "",
-          subjects: deal.subjects || deal.details || "",
-          location: deal.location || "",
-          tuitionStatus: newStatus,
-          selectionDate: deal.selectionDate || "",
-          updatedAt: Date.now()
-        }, { merge: true });
+    try {
+      const deal = deals.find(d => d.id === id);
+      const updates: any = { 
+        tuitionStatus: newStatus,
+        history: [
+          ...(deal?.history || []),
+          { date: new Date().toISOString(), log: `টিউশন স্ট্যাটাস পরিবর্তন: ${newStatus}` }
+        ]
+      };
+      if (newStatus === "Rejected") {
+        updates.commissionStatus = "Rejected";
       }
-    } else {
-      await deleteDoc(publicRef).catch(() => {});
+      await updateDoc(doc(db, COLLECTIONS.DEALS, id), updates);
+
+      // Sync public deal
+      const publicRef = doc(db, COLLECTIONS.DEALS_PUBLIC, id);
+      if (newStatus === "Confirmed" || newStatus === "Running") {
+        if (deal) {
+          await setDoc(publicRef, {
+            tuitionId: deal.tuitionId || "",
+            tutorName: deal.tutorName || "",
+            studentClass: deal.studentClass || "",
+            subjects: deal.subjects || deal.details || "",
+            location: deal.location || "",
+            tuitionStatus: newStatus,
+            selectionDate: deal.selectionDate || "",
+            updatedAt: Date.now()
+          }, { merge: true });
+        }
+      } else {
+        await deleteDoc(publicRef).catch(() => {});
+      }
+    } catch (err) {
+      toast.error("স্ট্যাটাস আপডেট করতে সমস্যা হয়েছে।");
+      handleFirestoreError(err, OperationType.UPDATE, `${COLLECTIONS.DEALS}/${id}`);
     }
   };
 
   const deleteDeal = (id: string) => {
     requestConfirm("নিশ্চিত ডিলিট?", "এই রেকর্ডটি চিরতরে মুছে যাবে।", async () => {
-      const dealToDelete = deals.find(d => d.id === id);
-      await deleteDoc(doc(db, COLLECTIONS.DEALS, id));
-      await deleteDoc(doc(db, COLLECTIONS.DEALS_PUBLIC, id)).catch(() => {});
-      if (dealToDelete?.location) {
-        await updateAreaStat(dealToDelete.location, -1);
+      try {
+        const dealToDelete = deals.find(d => d.id === id);
+        await deleteDoc(doc(db, COLLECTIONS.DEALS, id));
+        await deleteDoc(doc(db, COLLECTIONS.DEALS_PUBLIC, id)).catch(() => {});
+        if (dealToDelete?.location) {
+          await updateAreaStat(dealToDelete.location, -1);
+        }
+      } catch (err) {
+        toast.error("ডিলিট করতে সমস্যা হয়েছে।");
+        handleFirestoreError(err, OperationType.DELETE, `${COLLECTIONS.DEALS}/${id}`);
       }
     });
   };
@@ -482,16 +492,21 @@ export default function App() {
   const handleDeleteFromEdit = () => {
     if (!editId) return;
     requestConfirm("নিশ্চিত ডিলিট?", "এই রেকর্ডটি চিরতরে মুছে যাবে।", async () => {
-      const dealToDelete = deals.find(d => d.id === editId);
-      await deleteDoc(doc(db, COLLECTIONS.DEALS, editId));
-      await deleteDoc(doc(db, COLLECTIONS.DEALS_PUBLIC, editId)).catch(() => {});
-      if (dealToDelete?.location) {
-        await updateAreaStat(dealToDelete.location, -1);
+      try {
+        const dealToDelete = deals.find(d => d.id === editId);
+        await deleteDoc(doc(db, COLLECTIONS.DEALS, editId));
+        await deleteDoc(doc(db, COLLECTIONS.DEALS_PUBLIC, editId)).catch(() => {});
+        if (dealToDelete?.location) {
+          await updateAreaStat(dealToDelete.location, -1);
+        }
+        setIsEditing(false);
+        setEditId(null);
+        setIdError("");
+        setActiveTab("dashboard");
+      } catch (err) {
+        toast.error("ডিলিট করতে সমস্যা হয়েছে।");
+        handleFirestoreError(err, OperationType.DELETE, `${COLLECTIONS.DEALS}/${editId}`);
       }
-      setIsEditing(false);
-      setEditId(null);
-      setIdError("");
-      setActiveTab("dashboard");
     });
   };
 
@@ -511,13 +526,18 @@ export default function App() {
       },
     ];
 
-    await updateDoc(doc(db, COLLECTIONS.DEALS, deal.id), {
-      commissionStatus: isFullyPaid ? "Paid" : "Partial",
-      paidAmount: newPaidAmount,
-      collectedBy: collector,
-      history,
-    });
-    setPaymentModalDealId(null);
+    try {
+      await updateDoc(doc(db, COLLECTIONS.DEALS, deal.id), {
+        commissionStatus: isFullyPaid ? "Paid" : "Partial",
+        paidAmount: newPaidAmount,
+        collectedBy: collector,
+        history,
+      });
+      setPaymentModalDealId(null);
+    } catch (err) {
+      toast.error("পেমেন্ট আপডেট করতে সমস্যা হয়েছে।");
+      handleFirestoreError(err, OperationType.UPDATE, `${COLLECTIONS.DEALS}/${deal.id}`);
+    }
   };
 
   const handleUndoPayment = (deal: Deal) => {
@@ -529,12 +549,17 @@ export default function App() {
           ...(deal.history || []),
           { date: new Date().toISOString(), log: "পেমেন্ট বাতিল (Undo) করা হয়েছে" },
         ];
-        await updateDoc(doc(db, COLLECTIONS.DEALS, deal.id), {
-          commissionStatus: "Pending",
-          paidAmount: 0,
-          collectedBy: null,
-          history,
-        });
+        try {
+          await updateDoc(doc(db, COLLECTIONS.DEALS, deal.id), {
+            commissionStatus: "Pending",
+            paidAmount: 0,
+            collectedBy: null,
+            history,
+          });
+        } catch (err) {
+          toast.error("পেমেন্ট বাতিল করতে সমস্যা হয়েছে।");
+          handleFirestoreError(err, OperationType.UPDATE, `${COLLECTIONS.DEALS}/${deal.id}`);
+        }
       },
       false
     );
@@ -600,13 +625,19 @@ export default function App() {
       }
       
       if (isAdmin && teacherData.phone) {
-        import("./lib/syncTeacherPublicStatus").then(m => m.syncTeacherPublicStatus(teacherData.phone!));
+        import("./lib/syncTeacherPublicStatus")
+          .then(m => m.syncTeacherPublicStatus(teacherData.phone!))
+          .catch(err => console.error("Public status sync failed:", err));
       }
       
       setEditingTeacher(null);
     } catch (error) {
-      console.error("Error saving teacher:", error);
       toast.error("তথ্য সেভ করতে সমস্যা হয়েছে");
+      handleFirestoreError(
+        error,
+        editingTeacher ? OperationType.UPDATE : OperationType.CREATE,
+        COLLECTIONS.TEACHERS
+      );
     }
   };
 
@@ -623,8 +654,8 @@ export default function App() {
       });
       toast.success("রিকোয়েস্ট সফলভাবে যোগ করা হয়েছে!");
     } catch (error) {
-      console.error(error);
       toast.error("রিকোয়েস্ট যোগ করতে সমস্যা হয়েছে");
+      handleFirestoreError(error, OperationType.CREATE, COLLECTIONS.REQUESTS);
     }
   };
 
@@ -632,8 +663,7 @@ export default function App() {
     try {
       await updateDoc(doc(db, COLLECTIONS.REQUESTS, id), { status, updatedAt: Date.now() });
     } catch (error) {
-      console.error("Error updating request status:", error);
-      throw error;
+      handleFirestoreError(error, OperationType.UPDATE, `${COLLECTIONS.REQUESTS}/${id}`);
     }
   };
 
@@ -641,8 +671,7 @@ export default function App() {
     try {
       await deleteDoc(doc(db, COLLECTIONS.REQUESTS, id));
     } catch (error) {
-      console.error("Error deleting request:", error);
-      throw error;
+      handleFirestoreError(error, OperationType.DELETE, `${COLLECTIONS.REQUESTS}/${id}`);
     }
   };
 
@@ -651,11 +680,12 @@ export default function App() {
       await updateDoc(doc(db, COLLECTIONS.TEACHERS, id), { status, updatedAt: Date.now() });
       const t = teachers.find(t => t.id === id);
       if (t) {
-        import("./lib/syncTeacherPublicStatus").then(m => m.syncTeacherPublicStatus(t.phone));
+        import("./lib/syncTeacherPublicStatus")
+          .then(m => m.syncTeacherPublicStatus(t.phone))
+          .catch(err => console.error("Public status sync failed:", err));
       }
     } catch (error) {
-      console.error("Error updating teacher status:", error);
-      throw error;
+      handleFirestoreError(error, OperationType.UPDATE, `${COLLECTIONS.TEACHERS}/${id}`);
     }
   };
 
@@ -664,11 +694,12 @@ export default function App() {
       const t = teachers.find(t => t.id === id);
       await deleteDoc(doc(db, COLLECTIONS.TEACHERS, id));
       if (t) {
-        import("./lib/syncTeacherPublicStatus").then(m => m.syncTeacherPublicStatus(t.phone));
+        import("./lib/syncTeacherPublicStatus")
+          .then(m => m.syncTeacherPublicStatus(t.phone))
+          .catch(err => console.error("Public status sync failed:", err));
       }
     } catch (error) {
-      console.error("Error deleting teacher:", error);
-      throw error;
+      handleFirestoreError(error, OperationType.DELETE, `${COLLECTIONS.TEACHERS}/${id}`);
     }
   };
 

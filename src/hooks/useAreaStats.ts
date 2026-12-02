@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { collection, onSnapshot, getDocs } from "firebase/firestore";
-import { db } from "../lib/firebase";
+import { db, handleFirestoreError, OperationType } from "../lib/firebase";
 import { COLLECTIONS } from "../constants";
 
 export interface AreaStat {
@@ -17,11 +17,18 @@ export function useAreaStats(realtime: boolean = true) {
     const colRef = collection(db, COLLECTIONS.AREA_STATS);
 
     if (realtime) {
-      const unsubscribe = onSnapshot(colRef, (snapshot) => {
-        const data = snapshot.docs.map(doc => doc.data() as AreaStat);
-        setStats(data.sort((a, b) => b.count - a.count));
-        setLoading(false);
-      });
+      const unsubscribe = onSnapshot(
+        colRef,
+        (snapshot) => {
+          const data = snapshot.docs.map(doc => doc.data() as AreaStat);
+          setStats(data.sort((a, b) => b.count - a.count));
+          setLoading(false);
+        },
+        (err) => {
+          setLoading(false);
+          handleFirestoreError(err, OperationType.LIST, COLLECTIONS.AREA_STATS);
+        }
+      );
       return () => unsubscribe();
     } else {
       getDocs(colRef).then((snapshot) => {
@@ -29,8 +36,8 @@ export function useAreaStats(realtime: boolean = true) {
         setStats(data.sort((a, b) => b.count - a.count));
         setLoading(false);
       }).catch(err => {
-        console.error(err);
         setLoading(false);
+        handleFirestoreError(err, OperationType.GET, COLLECTIONS.AREA_STATS);
       });
     }
   }, [realtime]);

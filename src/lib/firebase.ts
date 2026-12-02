@@ -42,35 +42,41 @@ export interface FirestoreErrorInfo {
   path: string | null;
   authInfo: {
     userId: string | null | undefined;
+    email: string | null | undefined;
     emailVerified: boolean | undefined;
     isAnonymous: boolean | undefined;
+    tenantId: string | null | undefined;
+    providerInfo: {
+      providerId: string;
+      displayName: string | null;
+      email: string | null;
+      photoUrl: string | null;
+    }[];
   }
 }
 
 export function handleFirestoreError(error: unknown, operationType: OperationType | string, path: string | null) {
-  const isDev = Boolean((import.meta as any).env?.DEV);
-
-  const sanitizedErrInfo: FirestoreErrorInfo = {
+  const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
       userId: auth.currentUser?.uid || null,
+      email: auth.currentUser?.email || null,
       emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId || null,
+      providerInfo: auth.currentUser?.providerData.map(provider => ({
+        providerId: provider.providerId,
+        displayName: provider.displayName,
+        email: provider.email,
+        photoUrl: provider.photoURL
+      })) || []
     },
     operationType,
     path
   };
 
-  if (isDev) {
-    console.error('Firestore Error [Dev Context]:', {
-      operationType,
-      path,
-      error: sanitizedErrInfo.error,
-      uid: auth.currentUser?.uid
-    });
-  }
-
-  throw new Error(JSON.stringify(sanitizedErrInfo));
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
 }
 
 async function testConnection() {

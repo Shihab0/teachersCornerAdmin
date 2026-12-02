@@ -1,6 +1,6 @@
 import { ChangeEvent, FormEvent, useMemo } from "react";
 import { collection, addDoc, updateDoc, doc, deleteDoc } from "firebase/firestore";
-import { db } from "../lib/firebase";
+import { db, handleFirestoreError, OperationType } from "../lib/firebase";
 import { COLLECTIONS } from "../constants";
 import { useStore } from "../store/useStore";
 import { toast } from "sonner";
@@ -58,8 +58,12 @@ export const useRevenue = () => {
       }
       setExpenseForm({ adminName: "", amount: "", purpose: "" });
     } catch (err) {
-      console.error(err);
       toast.error("খরচ সেভ করতে সমস্যা হয়েছে।");
+      handleFirestoreError(
+        err,
+        isEditingExpense && editExpenseId ? OperationType.UPDATE : OperationType.CREATE,
+        COLLECTIONS.EXPENSES
+      );
     } finally {
       setIsProcessing(false);
     }
@@ -80,8 +84,8 @@ export const useRevenue = () => {
       await deleteDoc(doc(db, COLLECTIONS.EXPENSES, id));
       toast.success("খরচ সফলভাবে ডিলিট করা হয়েছে!");
     } catch (err) {
-      console.error(err);
       toast.error("খরচ ডিলিট করতে সমস্যা হয়েছে।");
+      handleFirestoreError(err, OperationType.DELETE, COLLECTIONS.EXPENSES);
     }
   };
 

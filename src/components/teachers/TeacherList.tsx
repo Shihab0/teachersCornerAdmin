@@ -104,8 +104,9 @@ export const TeacherList: React.FC<TeacherListProps> = ({
       
       toast.success("Sync complete!", { id: toastId });
     } catch (e) {
-      console.error(e);
       toast.error("Sync failed");
+      const { handleFirestoreError, OperationType } = await import("../../lib/firebase");
+      handleFirestoreError(e, OperationType.WRITE, "tc_teacher_public_status");
     }
   };
 

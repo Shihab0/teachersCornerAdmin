@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Teacher } from "../../types";
 import { MessageSquare, FileText, Loader2, Save } from "lucide-react";
 import { doc, updateDoc } from "firebase/firestore";
-import { db, appId } from "../../lib/firebase";
+import { db, appId, handleFirestoreError, OperationType } from "../../lib/firebase";
 import { toast } from "sonner";
 
 interface AdminTeacherNotesProps {
@@ -28,12 +28,18 @@ export const AdminTeacherNotes: React.FC<AdminTeacherNotesProps> = ({ teacher })
       await updateDoc(docRef, payload);
       
       // Sync to public status
-      import("../../lib/syncTeacherPublicStatus").then(m => m.syncTeacherPublicStatus(teacher.phone));
+      import("../../lib/syncTeacherPublicStatus")
+        .then(m => m.syncTeacherPublicStatus(teacher.phone))
+        .catch(err => console.error("Public status sync failed:", err));
 
       toast.success("অ্যাডমিন নোট এবং মেসেজ সেভ হয়েছে।");
     } catch (error) {
-      console.error("Error saving notes:", error);
       toast.error("সেভ করতে সমস্যা হয়েছে।");
+      handleFirestoreError(
+        error,
+        OperationType.UPDATE,
+        `artifacts/${appId}/public/data/tc_teachers/${teacher.id}`
+      );
     } finally {
       setIsSaving(false);
     }

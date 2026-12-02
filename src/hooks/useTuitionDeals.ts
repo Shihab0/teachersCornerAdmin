@@ -179,7 +179,7 @@ export const useTuitionDeals = () => {
       });
       setPublicDeals(data);
     }, (err) => {
-      handleFirestoreError(err, OperationType.LIST, COLLECTIONS.DEALS);
+      handleFirestoreError(err, OperationType.LIST, COLLECTIONS.DEALS_PUBLIC);
     });
 
     // Only fetch all deals if admin and on a relevant tab

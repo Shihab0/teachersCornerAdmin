@@ -95,6 +95,57 @@
         "publishedAt": { "type": "number" }
       },
       "required": ["title", "slug", "content", "status"]
+    },
+    "TuitionRequest": {
+      "title": "TuitionRequest",
+      "description": "Guardian tuition request submission",
+      "type": "object",
+      "properties": {
+        "guardianName": { "type": "string", "maxLength": 200 },
+        "guardianPhone": { "type": "string", "maxLength": 20 },
+        "studentClass": { "type": "string", "maxLength": 100 },
+        "subjects": { "type": "string", "maxLength": 300 },
+        "area": { "type": "string", "maxLength": 200 },
+        "details": { "type": "string", "maxLength": 1000 },
+        "daysPerWeek": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected"] },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["guardianPhone"]
+    },
+    "TeacherPublicStatus": {
+      "title": "TeacherPublicStatus",
+      "description": "Sanitized public application status keyed by teacher phone",
+      "type": "object",
+      "properties": {
+        "phone": { "type": "string", "maxLength": 20 },
+        "applications": { "type": "array" }
+      },
+      "required": ["phone", "applications"]
+    },
+    "DealPublic": {
+      "title": "DealPublic",
+      "description": "Sanitized confirmed/running tuition deals displayed on public homepage",
+      "type": "object",
+      "properties": {
+        "tuitionId": { "type": "string", "maxLength": 100 },
+        "tutorName": { "type": "string", "maxLength": 200 },
+        "studentClass": { "type": "string", "maxLength": 100 },
+        "subjects": { "type": "string", "maxLength": 300 },
+        "location": { "type": "string", "maxLength": 200 },
+        "tuitionStatus": { "type": "string" },
+        "selectionDate": { "type": "string" },
+        "updatedAt": { "type": "number" }
+      }
+    },
+    "AreaStat": {
+      "title": "AreaStat",
+      "description": "Aggregated tuition counts by Kishoreganj area",
+      "type": "object",
+      "properties": {
+        "area": { "type": "string" },
+        "count": { "type": "number" }
+      }
     }
   },
   "firestore": {
@@ -102,17 +153,33 @@
       "schema": "Teacher",
       "description": "Collection of teachers"
     },
+    "/artifacts/{appId}/public/data/tc_teacher_public_status/{phone}": {
+      "schema": "TeacherPublicStatus",
+      "description": "Sanitized public application statuses by teacher phone"
+    },
     "/artifacts/{appId}/public/data/tc_teacher_auth/{phone}": {
       "schema": "TeacherAuth",
       "description": "Collection storing teacher OTP rate limits and OTP-free repeat dashboard login credentials"
+    },
+    "/artifacts/{appId}/public/data/tc_tuition_requests/{docId}": {
+      "schema": "TuitionRequest",
+      "description": "Collection of guardian tuition requests"
     },
     "/artifacts/{appId}/public/data/tc_deals/{docId}": {
       "schema": "Deal",
       "description": "Collection of tuition deals"
     },
+    "/artifacts/{appId}/public/data/tc_deals_public/{docId}": {
+      "schema": "DealPublic",
+      "description": "Collection of sanitized public tuition deals"
+    },
     "/artifacts/{appId}/public/data/tc_expenses/{docId}": {
       "schema": "Expense",
       "description": "Collection of office expenses"
+    },
+    "/artifacts/{appId}/public/data/tc_area_stats/{docId}": {
+      "schema": "AreaStat",
+      "description": "Collection of area-level tuition statistics"
     },
     "/artifacts/{appId}/public/data/tc_blog_posts/{docId}": {
       "schema": "BlogPost",

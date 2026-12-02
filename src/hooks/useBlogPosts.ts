@@ -46,9 +46,13 @@ export const useBlogPosts = (includeDrafts = false) => {
         setLoading(false);
       },
       (err) => {
-        console.warn("Blog posts listener fallback:", err);
         setHasLoadedFromServer(true);
         setLoading(false);
+        if (includeDrafts) {
+          handleFirestoreError(err, OperationType.LIST, COLLECTIONS.BLOG_POSTS);
+        } else {
+          console.warn("Blog posts listener fallback:", err);
+        }
       }
     );
 
@@ -126,14 +130,19 @@ export const useBlogPosts = (includeDrafts = false) => {
 
   const seedStarterPosts = async () => {
     const colRef = collection(db, COLLECTIONS.BLOG_POSTS);
-    for (const starter of STARTER_BLOG_POSTS) {
-      const { id: _id, isStarter: _starter, ...rest } = starter;
-      const isExternalOrData =
-        rest.coverImage.startsWith("http") || rest.coverImage.startsWith("data:");
-      await addDoc(colRef, {
-        ...rest,
-        coverImage: isExternalOrData ? sanitizeBlogUrl(rest.coverImage, true) : "",
-      });
+    try {
+      for (const starter of STARTER_BLOG_POSTS) {
+        const { id: _id, isStarter: _starter, ...rest } = starter;
+        const isExternalOrData =
+          rest.coverImage.startsWith("http") || rest.coverImage.startsWith("data:");
+        await addDoc(colRef, {
+          ...rest,
+          coverImage: isExternalOrData ? sanitizeBlogUrl(rest.coverImage, true) : "",
+        });
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, COLLECTIONS.BLOG_POSTS);
+      throw error;
     }
   };
 
