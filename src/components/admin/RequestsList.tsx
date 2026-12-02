@@ -97,148 +97,168 @@ export const RequestsList: React.FC<RequestsListProps> = ({ requests, onUpdateSt
   };
 
   return (
-    <div className="space-y-12 pb-12 pt-6 px-4 md:px-8 lg:px-12 max-w-6xl mx-auto fade-in transition-colors">
-      <div className="bg-white dark:bg-slate-900 p-12 md:p-16 rounded-[56px] border border-slate-100 dark:border-slate-800 shadow-sm mb-12 overflow-hidden relative group">
-        <div className="absolute -right-24 -top-24 text-[25vw] font-black text-slate-50 dark:text-slate-800/10 select-none pointer-events-none tracking-tighter leading-none uppercase italic transform -rotate-12 group-hover:scale-110 transition-transform duration-1000">
+    <div className="space-y-6 sm:space-y-10 pb-12 pt-4 sm:pt-6 px-3 sm:px-6 lg:px-10 max-w-6xl mx-auto fade-in transition-colors overflow-x-clip">
+      <div className="bg-white dark:bg-slate-900 p-5 sm:p-8 md:p-12 rounded-3xl sm:rounded-[44px] border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden relative group">
+        <div className="hidden sm:block absolute -right-16 -top-16 text-[14vw] font-black text-slate-50 dark:text-slate-800/10 select-none pointer-events-none tracking-tighter leading-none uppercase italic transform -rotate-12 group-hover:scale-105 transition-transform duration-1000">
           REQUEST
         </div>
-        
-        <div className="relative z-10 flex flex-col gap-10">
-          <div className="flex items-center justify-between flex-wrap gap-8">
-            <h2 className="text-6xl md:text-8xl font-black text-slate-950 dark:text-white tracking-tight uppercase leading-[0.8] transform -skew-x-6 [word-spacing:0.2em]">
+
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5 sm:gap-8">
+          <div className="min-w-0">
+            <h2 className="text-3xl sm:text-5xl md:text-7xl font-black text-slate-950 dark:text-white tracking-tight uppercase leading-[0.9] sm:leading-[0.85] transform -skew-x-3 [word-spacing:0.12em]">
               TUITION <br />
-              <span className="ml-4 text-emerald-600 dark:text-emerald-400 italic lowercase tracking-normal text-4xl md:text-6xl">& REQUESTS</span>
+              <span className="text-emerald-600 dark:text-emerald-400 italic lowercase tracking-normal text-2xl sm:text-4xl md:text-5xl">
+                &amp; REQUESTS
+              </span>
             </h2>
-            <div className="flex flex-col items-end gap-6">
-              <button 
-                onClick={() => setIsManualModalOpen(true)}
-                className="group flex items-center gap-4 bg-slate-950 dark:bg-white text-white dark:text-slate-950 px-8 py-4 rounded-[28px] shadow-2xl shadow-slate-950/20 dark:shadow-white/10 active:scale-95 transition-all hover:pr-10"
-              >
-                <span className="text-[11px] font-black uppercase tracking-[0.2em]">ম্যানুয়াল এন্ট্রি</span>
-                <div className="w-8 h-8 bg-white/10 dark:bg-slate-950/10 rounded-full flex items-center justify-center group-hover:rotate-90 transition-transform">
-                  <Plus size={20} />
-                </div>
-              </button>
-              <div className="text-[11px] font-black text-slate-400 uppercase tracking-[0.4em] vertical-rl transform rotate-180 opacity-40">
-                PENDING APPROVALS {new Date().getFullYear()}
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-semibold mt-2 sm:mt-3">
+              মোট {filteredRequests.length}টি টিউটর রিকোয়েস্ট
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:items-end gap-3 sm:gap-5 shrink-0">
+            <button
+              onClick={() => setIsManualModalOpen(true)}
+              className="w-full sm:w-auto group flex items-center justify-center gap-3 bg-slate-950 dark:bg-white text-white dark:text-slate-950 px-5 sm:px-7 py-3.5 sm:py-4 rounded-2xl sm:rounded-3xl shadow-lg shadow-slate-950/15 dark:shadow-white/10 active:scale-95 transition-all cursor-pointer"
+            >
+              <span className="text-xs font-black uppercase tracking-wider">ম্যানুয়াল এন্ট্রি</span>
+              <div className="w-7 h-7 bg-white/10 dark:bg-slate-950/10 rounded-full flex items-center justify-center group-hover:rotate-90 transition-transform">
+                <Plus size={16} />
               </div>
+            </button>
+            <div className="hidden md:block text-[10px] font-black text-slate-400 uppercase tracking-[0.35em] opacity-50">
+              PENDING APPROVALS {new Date().getFullYear()}
             </div>
           </div>
         </div>
       </div>
 
-      <div className="space-y-10 mb-12">
+      <div className="space-y-4 sm:space-y-6">
         <div className="relative group">
-          <Icon icon={Search} size={24} className="absolute left-8 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-500 transition-colors" />
+          <Icon
+            icon={Search}
+            size={18}
+            className="absolute left-4 sm:left-6 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-500 transition-colors"
+          />
           <input
             type="text"
             placeholder="নাম, ক্লাস, ফোন বা এলাকা দিয়ে খুঁজুন..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-20 pr-10 py-8 bg-white dark:bg-slate-900 rounded-[40px] border border-slate-100 dark:border-slate-800 shadow-sm focus:outline-none focus:ring-8 focus:ring-emerald-500/5 dark:text-white font-black text-base transition-all placeholder:text-slate-400 tracking-tight"
+            className="w-full pl-11 sm:pl-14 pr-4 sm:pr-6 py-3.5 sm:py-5 bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm focus:outline-none focus:ring-4 focus:ring-emerald-500/10 dark:text-white font-bold text-sm sm:text-base transition-all placeholder:text-slate-400"
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-6">
-          <div className="flex gap-3 overflow-x-auto pb-4 no-scrollbar flex-1">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+          <div className="flex gap-2 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
             {["All", "Pending", "Approved", "Rejected"].map((status) => (
               <button
                 key={status}
                 onClick={() => setFilterStatus(status as any)}
                 className={cn(
-                  "px-8 py-4 rounded-[20px] text-[11px] font-black uppercase tracking-[0.2em] transition-all duration-500 border-2 whitespace-nowrap",
-                  filterStatus === status 
-                  ? "bg-slate-950 dark:bg-white text-white dark:text-slate-950 border-slate-950 dark:border-white shadow-2xl shadow-slate-950/20 dark:shadow-white/10" 
-                  : "bg-white dark:bg-slate-900 text-slate-400 dark:text-slate-500 border-slate-100 dark:border-slate-800 hover:border-emerald-500 hover:text-emerald-500"
+                  "px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl text-xs font-black tracking-wide transition-all border whitespace-nowrap shrink-0 cursor-pointer",
+                  filterStatus === status
+                    ? "bg-slate-950 dark:bg-white text-white dark:text-slate-950 border-slate-950 dark:border-white shadow-md"
+                    : "bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200/80 dark:border-slate-800 hover:border-emerald-500 hover:text-emerald-500"
                 )}
               >
-                {status === "All" ? "সবগুলো" : status === "Pending" ? "পেন্ডিং" : status === "Approved" ? "অনুমোদিত" : "প্রত্যাখ্যাত"}
+                {status === "All"
+                  ? "সবগুলো"
+                  : status === "Pending"
+                    ? "পেন্ডিং"
+                    : status === "Approved"
+                      ? "অনুমোদিত"
+                      : "প্রত্যাখ্যাত"}
               </button>
             ))}
           </div>
-          
-          <div className="flex items-center gap-4">
+
+          <div className="flex items-center justify-between md:justify-end gap-2 sm:gap-3">
             <button
               onClick={() => setSortBy(sortBy === "recent" ? "oldest" : "recent")}
-              className="flex items-center gap-4 px-8 py-4 bg-white dark:bg-slate-900 border-2 border-slate-100 dark:border-slate-800 rounded-[20px] text-[11px] font-black uppercase tracking-[0.2em] text-slate-600 dark:text-slate-400 hover:border-emerald-500 hover:text-emerald-500 transition-all shadow-sm"
+              className="flex-1 md:flex-none flex items-center justify-center gap-2 sm:gap-3 px-4 sm:px-5 py-2.5 sm:py-3 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl sm:rounded-2xl text-xs font-black text-slate-600 dark:text-slate-300 hover:border-emerald-500 hover:text-emerald-500 transition-all shadow-xs cursor-pointer"
             >
-              <ArrowUpDown size={18} className={sortBy === "recent" ? "text-emerald-500" : "text-amber-500"} />
-              {sortBy === "recent" ? "সাম্প্রতিক আগে" : "পুরাতন আগে"}
+              <ArrowUpDown size={15} className={sortBy === "recent" ? "text-emerald-500" : "text-amber-500"} />
+              <span>{sortBy === "recent" ? "সাম্প্রতিক আগে" : "পুরাতন আগে"}</span>
             </button>
 
             <button
               onClick={toggleSelectAll}
               className={cn(
-                "p-4 rounded-[20px] border-2 transition-all active:scale-90",
+                "px-3.5 py-2.5 sm:p-3 rounded-xl sm:rounded-2xl border transition-all active:scale-95 inline-flex items-center gap-1.5 text-xs font-bold cursor-pointer shrink-0",
                 selectedIds.length === filteredRequests.length && filteredRequests.length > 0
-                  ? "bg-emerald-500 border-emerald-500 text-white shadow-xl shadow-emerald-500/20"
-                  : "bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 text-slate-400 hover:border-emerald-500 hover:text-emerald-500"
+                  ? "bg-emerald-500 border-emerald-500 text-white shadow-md shadow-emerald-500/20"
+                  : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-slate-500 hover:border-emerald-500 hover:text-emerald-500"
               )}
               title="সবগুলো সিলেক্ট করুন"
             >
-              <CheckSquare size={24} />
+              <CheckSquare size={18} />
+              <span className="sm:hidden">সব সিলেক্ট</span>
             </button>
           </div>
         </div>
 
-      <AnimatePresence>
-        {selectedIds.length > 0 && (
-          <motion.div 
-            initial={{ y: 100, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 100, opacity: 0 }}
-            className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-md"
-          >
-            <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-2xl rounded-3xl p-4 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-xl">
-                  <CheckSquare size={20} />
+        <AnimatePresence>
+          {selectedIds.length > 0 && (
+            <motion.div
+              initial={{ y: 100, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 100, opacity: 0 }}
+              className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-md"
+            >
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl sm:rounded-3xl p-3 sm:p-4 flex items-center justify-between gap-2 sm:gap-4">
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                  <div className="p-2 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-xl shrink-0">
+                    <CheckSquare size={18} />
+                  </div>
+                  <div className="text-xs sm:text-sm font-black text-slate-800 dark:text-white truncate">
+                    {selectedIds.length} নির্বাচিত
+                  </div>
                 </div>
-                <div className="text-sm font-black text-slate-800 dark:text-white">
-                  {selectedIds.length} নির্বাচিত
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  <button
+                    onClick={() => handleBulkAction("Approved")}
+                    disabled={isBulkProcessing}
+                    className="px-3 sm:px-4 py-2 bg-emerald-500 text-white rounded-xl text-[11px] sm:text-xs font-black tracking-wide hover:bg-emerald-600 transition-colors disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {isBulkProcessing ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+                    Approve
+                  </button>
+                  <button
+                    onClick={() => handleBulkAction("Rejected")}
+                    disabled={isBulkProcessing}
+                    className="px-3 sm:px-4 py-2 bg-rose-500 text-white rounded-xl text-[11px] sm:text-xs font-black tracking-wide hover:bg-rose-600 transition-colors disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {isBulkProcessing ? <Loader2 size={14} className="animate-spin" /> : <XCircle size={14} />}
+                    Reject
+                  </button>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => handleBulkAction("Approved")}
-                  disabled={isBulkProcessing}
-                  className="px-4 py-2 bg-emerald-500 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-emerald-600 transition-colors disabled:opacity-50 flex items-center gap-2"
-                >
-                  {isBulkProcessing ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
-                  Approve
-                </button>
-                <button
-                  onClick={() => handleBulkAction("Rejected")}
-                  disabled={isBulkProcessing}
-                  className="px-4 py-2 bg-rose-500 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-rose-600 transition-colors disabled:opacity-50 flex items-center gap-2"
-                >
-                  {isBulkProcessing ? <Loader2 size={14} className="animate-spin" /> : <XCircle size={14} />}
-                  Reject
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      <div className="space-y-8">
+      <div className="space-y-4 sm:space-y-6">
         {isLoading ? (
           Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="bg-white dark:bg-slate-900 rounded-[48px] p-12 border border-slate-100 dark:border-slate-800 space-y-8">
-              <div className="flex justify-between">
-                <div className="space-y-4">
-                  <Skeleton className="h-8 w-48 rounded-xl" />
-                  <Skeleton className="h-4 w-32 rounded-lg" />
+            <div
+              key={i}
+              className="bg-white dark:bg-slate-900 rounded-3xl sm:rounded-[36px] p-5 sm:p-8 border border-slate-100 dark:border-slate-800 space-y-5"
+            >
+              <div className="flex justify-between gap-4">
+                <div className="space-y-3">
+                  <Skeleton className="h-6 w-40 rounded-xl" />
+                  <Skeleton className="h-4 w-28 rounded-lg" />
                 </div>
-                <Skeleton className="h-10 w-24 rounded-full" />
+                <Skeleton className="h-8 w-20 rounded-full" />
               </div>
-              <div className="grid grid-cols-3 gap-8">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 <Skeleton className="h-6 w-full rounded-lg" />
                 <Skeleton className="h-6 w-full rounded-lg" />
-                <Skeleton className="h-6 w-full rounded-lg" />
+                <Skeleton className="h-6 w-full rounded-lg hidden sm:block" />
               </div>
-              <Skeleton className="h-24 w-full rounded-[32px]" />
+              <Skeleton className="h-16 w-full rounded-2xl" />
             </div>
           ))
         ) : (
@@ -246,149 +266,182 @@ export const RequestsList: React.FC<RequestsListProps> = ({ requests, onUpdateSt
             {filteredRequests.map((request) => (
               <motion.div
                 layout
-                initial={{ opacity: 0, scale: 0.95 }}
+                initial={{ opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
+                exit={{ opacity: 0, scale: 0.97 }}
                 key={request.id}
                 className={cn(
-                  "bg-white dark:bg-slate-900 rounded-[48px] border overflow-hidden transition-all duration-500 group hover:shadow-2xl hover:shadow-slate-200/50 dark:hover:shadow-none",
-                  selectedIds.includes(request.id) 
-                  ? "border-emerald-500 ring-8 ring-emerald-500/5" 
-                  : "border-slate-100 dark:border-slate-800/50"
+                  "bg-white dark:bg-slate-900 rounded-3xl sm:rounded-[36px] border overflow-hidden transition-all duration-300 group hover:shadow-xl hover:shadow-slate-200/40 dark:hover:shadow-none",
+                  selectedIds.includes(request.id)
+                    ? "border-emerald-500 ring-4 ring-emerald-500/10"
+                    : "border-slate-200/70 dark:border-slate-800/80"
                 )}
               >
-                <div className="p-10 md:p-12">
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-10">
-                    <div className="flex items-start gap-8">
-                      <div className="relative">
-                        <div className="w-24 h-24 bg-slate-100 dark:bg-slate-800 rounded-[32px] flex items-center justify-center text-slate-400 group-hover:scale-110 transition-transform duration-500">
-                          <User size={40} />
+                <div className="p-4 sm:p-6 md:p-8">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
+                    <div className="flex items-start gap-3.5 sm:gap-5 min-w-0">
+                      <div className="relative shrink-0">
+                        <div className="w-12 h-12 sm:w-16 sm:h-16 bg-slate-100 dark:bg-slate-800 rounded-2xl sm:rounded-3xl flex items-center justify-center text-slate-400">
+                          <User size={24} className="sm:w-8 sm:h-8" />
                         </div>
                         <button
                           onClick={() => toggleSelect(request.id)}
+                          aria-label="রিকোয়েস্ট সিলেক্ট করুন"
                           className={cn(
-                            "absolute -top-3 -right-3 w-10 h-10 rounded-full border-4 border-white dark:border-slate-900 flex items-center justify-center transition-all shadow-lg",
+                            "absolute -top-2 -right-2 w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center transition-all shadow-md cursor-pointer",
                             selectedIds.includes(request.id)
-                              ? "bg-emerald-500 text-white scale-110"
+                              ? "bg-emerald-500 text-white scale-105"
                               : "bg-slate-100 dark:bg-slate-800 text-transparent"
                           )}
                         >
-                          <CheckCircle2 size={20} />
+                          <CheckCircle2 size={14} />
                         </button>
                       </div>
-                      
-                      <div className="space-y-3">
-                        <div className="flex items-center gap-4 flex-wrap">
-                          <h3 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight uppercase">{request.guardianName}</h3>
-                          <span className={cn(
-                            "px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-[0.2em] border-2",
-                            request.status === "Pending" ? "bg-amber-50 text-amber-600 border-amber-100 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800/50" :
-                            request.status === "Approved" ? "bg-emerald-50 text-emerald-600 border-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800/50" :
-                            "bg-rose-50 text-rose-600 border-rose-100 dark:bg-rose-900/20 dark:text-rose-400 dark:border-rose-800/50"
-                          )}>
+
+                      <div className="space-y-1.5 sm:space-y-2 min-w-0 flex-1">
+                        <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+                          <h3 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight break-words">
+                            {request.guardianName}
+                          </h3>
+                          <span
+                            className={cn(
+                              "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border",
+                              request.status === "Pending"
+                                ? "bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800/50"
+                                : request.status === "Approved"
+                                  ? "bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800/50"
+                                  : "bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-900/20 dark:text-rose-400 dark:border-rose-800/50"
+                            )}
+                          >
                             {request.status}
                           </span>
                         </div>
-                        <div className="flex items-center gap-6 text-slate-500 dark:text-slate-400">
-                          <div className="flex items-center gap-2">
-                            <MapPin size={16} className="text-emerald-500" />
-                            <span className="text-sm font-black tracking-wider uppercase">{request.area}</span>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <MapPin size={14} className="text-emerald-500 shrink-0" />
+                            <span className="font-bold truncate">{request.area}</span>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <Calendar size={16} className="text-emerald-500" />
-                            <span className="text-sm font-black tracking-wider">{new Date(request.createdAt).toLocaleDateString("bn-BD")}</span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <Calendar size={14} className="text-emerald-500 shrink-0" />
+                            <span className="font-bold">
+                              {new Date(request.createdAt).toLocaleDateString("bn-BD")}
+                            </span>
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-4">
-                      <a 
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-1 lg:pt-0">
+                      <a
                         href={`tel:${request.guardianPhone}`}
-                        className="flex-1 lg:flex-none flex items-center justify-center gap-4 px-8 py-4 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white rounded-[24px] text-[11px] font-black uppercase tracking-[0.2em] hover:bg-emerald-500 hover:text-white transition-all group/phone"
+                        className="flex-1 lg:flex-none flex items-center justify-center gap-2 px-4 sm:px-5 py-3 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl sm:rounded-2xl text-xs font-black font-mono tabular-nums hover:bg-emerald-500 hover:text-white transition-all group/phone whitespace-nowrap"
                       >
-                        <Phone size={18} className="text-emerald-500 group-hover/phone:text-white" />
-                        {request.guardianPhone}
+                        <Phone size={15} className="text-emerald-500 group-hover/phone:text-white shrink-0" />
+                        <span>{request.guardianPhone}</span>
                       </a>
-                      
-                      <div className="flex items-center gap-3">
+
+                      <div className="flex items-center gap-2 shrink-0">
                         {request.status === "Pending" && (
                           <>
                             <button
                               onClick={() => handleStatusChange(request.id, "Approved")}
                               disabled={processingId === request.id}
-                              className="p-4 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 rounded-[20px] hover:bg-emerald-600 hover:text-white transition-all disabled:opacity-50 shadow-sm"
+                              className="p-2.5 sm:p-3 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 rounded-xl sm:rounded-2xl hover:bg-emerald-600 hover:text-white transition-all disabled:opacity-50 shadow-xs cursor-pointer"
                               title="Approve"
                             >
-                              {processingId === request.id ? <Loader2 size={24} className="animate-spin" /> : <CheckCircle2 size={24} />}
+                              {processingId === request.id ? (
+                                <Loader2 size={20} className="animate-spin" />
+                              ) : (
+                                <CheckCircle2 size={20} />
+                              )}
                             </button>
                             <button
                               onClick={() => handleStatusChange(request.id, "Rejected")}
                               disabled={processingId === request.id}
-                              className="p-4 bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 rounded-[20px] hover:bg-rose-600 hover:text-white transition-all disabled:opacity-50 shadow-sm"
+                              className="p-2.5 sm:p-3 bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 rounded-xl sm:rounded-2xl hover:bg-rose-600 hover:text-white transition-all disabled:opacity-50 shadow-xs cursor-pointer"
                               title="Reject"
                             >
-                              {processingId === request.id ? <Loader2 size={24} className="animate-spin" /> : <XCircle size={24} />}
+                              {processingId === request.id ? (
+                                <Loader2 size={20} className="animate-spin" />
+                              ) : (
+                                <XCircle size={20} />
+                              )}
                             </button>
                           </>
                         )}
                         <button
                           onClick={() => setConfirmDeleteId(request.id)}
                           disabled={processingId === request.id}
-                          className="p-4 bg-slate-50 dark:bg-slate-800 text-slate-400 dark:text-slate-500 rounded-[20px] hover:bg-rose-600 hover:text-white transition-all disabled:opacity-50 shadow-sm"
+                          className="p-2.5 sm:p-3 bg-slate-50 dark:bg-slate-800 text-slate-400 dark:text-slate-500 rounded-xl sm:rounded-2xl hover:bg-rose-600 hover:text-white transition-all disabled:opacity-50 shadow-xs cursor-pointer"
                           title="Delete"
                         >
-                          <Trash2 size={24} />
+                          <Trash2 size={20} />
                         </button>
                       </div>
                     </div>
                   </div>
 
-                  <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8 pt-10 border-t border-slate-100 dark:border-slate-800/50">
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-emerald-500">
-                          <BookOpen size={18} />
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] mb-0.5">শ্রেণী</p>
-                          <p className="text-base font-black text-slate-700 dark:text-slate-300">{request.studentClass}</p>
-                        </div>
+                  <div className="mt-5 sm:mt-6 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-6 pt-4 sm:pt-6 border-t border-slate-100 dark:border-slate-800/60">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-emerald-500 shrink-0">
+                        <BookOpen size={16} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                          শ্রেণী
+                        </p>
+                        <p className="text-xs sm:text-sm font-black text-slate-700 dark:text-slate-200 truncate">
+                          {request.studentClass}
+                        </p>
                       </div>
                     </div>
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-emerald-500">
-                          <Clock size={18} />
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] mb-0.5">সপ্তাহে দিন</p>
-                          <p className="text-base font-black text-slate-700 dark:text-slate-300">{request.daysPerWeek}</p>
-                        </div>
+
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-emerald-500 shrink-0">
+                        <Clock size={16} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                          সপ্তাহে দিন
+                        </p>
+                        <p className="text-xs sm:text-sm font-black text-slate-700 dark:text-slate-200 truncate">
+                          {request.daysPerWeek || "আলোচনা সাপেক্ষে"}
+                        </p>
                       </div>
                     </div>
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-emerald-500">
-                          <Filter size={18} />
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] mb-0.5">স্ট্যাটাস</p>
-                          <p className="text-base font-black text-slate-700 dark:text-slate-300">{request.status}</p>
-                        </div>
+
+                    <div className="col-span-2 sm:col-span-1 flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-emerald-500 shrink-0">
+                        <Filter size={16} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                          স্ট্যাটাস
+                        </p>
+                        <p className="text-xs sm:text-sm font-black text-slate-700 dark:text-slate-200 truncate">
+                          {request.status}
+                        </p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="mt-10 p-8 bg-slate-50 dark:bg-slate-800/50 rounded-[32px] border border-slate-100 dark:border-slate-800/50">
-                    <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] mb-4">বিষয়সমূহ</p>
-                    <p className="text-lg font-black text-slate-800 dark:text-slate-200 leading-relaxed">{request.subjects}</p>
+                  <div className="mt-4 sm:mt-5 p-3.5 sm:p-5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800/60">
+                    <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1.5">
+                      বিষয়সমূহ
+                    </p>
+                    <p className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-200 leading-relaxed break-words">
+                      {request.subjects}
+                    </p>
                   </div>
 
                   {request.details && (
-                    <div className="mt-6 p-8 bg-amber-50/30 dark:bg-amber-900/10 rounded-[32px] border border-amber-100/50 dark:border-amber-900/20">
-                      <p className="text-[10px] font-black text-amber-600/60 dark:text-amber-400/60 uppercase tracking-[0.2em] mb-4 italic">বিস্তারিত নোট</p>
-                      <p className="text-base font-medium text-slate-700 dark:text-slate-300 italic leading-relaxed">"{request.details}"</p>
+                    <div className="mt-3 p-3.5 sm:p-5 bg-amber-50/40 dark:bg-amber-900/10 rounded-2xl border border-amber-100/70 dark:border-amber-900/20">
+                      <p className="text-[10px] font-black text-amber-600/80 dark:text-amber-400/70 uppercase tracking-wider mb-1.5 italic">
+                        বিস্তারিত নোট
+                      </p>
+                      <p className="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 leading-relaxed break-words">
+                        &ldquo;{request.details}&rdquo;
+                      </p>
                     </div>
                   )}
                 </div>
@@ -398,12 +451,16 @@ export const RequestsList: React.FC<RequestsListProps> = ({ requests, onUpdateSt
         )}
 
         {!isLoading && filteredRequests.length === 0 && (
-          <div className="text-center py-24 bg-white dark:bg-slate-900 rounded-[56px] border border-slate-100 dark:border-slate-800 shadow-sm">
-            <div className="w-24 h-24 bg-slate-50 dark:bg-slate-800 rounded-[32px] flex items-center justify-center mx-auto mb-8 text-slate-200 dark:text-slate-700">
-              <Search size={48} />
+          <div className="text-center py-14 sm:py-20 px-4 bg-white dark:bg-slate-900 rounded-3xl sm:rounded-[40px] border border-slate-100 dark:border-slate-800 shadow-sm">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 bg-slate-50 dark:bg-slate-800 rounded-2xl sm:rounded-3xl flex items-center justify-center mx-auto mb-5 text-slate-300 dark:text-slate-700">
+              <Search size={32} />
             </div>
-            <h3 className="text-2xl font-black text-slate-900 dark:text-white uppercase tracking-tight mb-2">কোনো রিকোয়েস্ট পাওয়া যায়নি!</h3>
-            <p className="text-slate-400 dark:text-slate-500 font-black uppercase tracking-[0.2em] text-[11px]">অন্য কোনো কি-ওয়ার্ড দিয়ে চেষ্টা করুন</p>
+            <h3 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight mb-2">
+              কোনো রিকোয়েস্ট পাওয়া যায়নি!
+            </h3>
+            <p className="text-slate-400 dark:text-slate-500 font-bold text-xs">
+              অন্য কোনো কি-ওয়ার্ড দিয়ে চেষ্টা করুন
+            </p>
           </div>
         )}
       </div>
