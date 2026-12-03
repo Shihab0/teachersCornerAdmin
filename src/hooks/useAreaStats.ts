@@ -8,11 +8,16 @@ export interface AreaStat {
   count: number;
 }
 
-export function useAreaStats(realtime: boolean = true) {
+export function useAreaStats(realtime: boolean = true, enabled: boolean = true) {
   const [stats, setStats] = useState<AreaStat[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     const colRef = collection(db, COLLECTIONS.AREA_STATS);
 
@@ -40,7 +45,7 @@ export function useAreaStats(realtime: boolean = true) {
         handleFirestoreError(err, OperationType.GET, COLLECTIONS.AREA_STATS);
       });
     }
-  }, [realtime]);
+  }, [realtime, enabled]);
 
   return { stats, loading };
 }

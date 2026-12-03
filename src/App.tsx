@@ -1,5 +1,5 @@
 import React, { Suspense, useState, useEffect, ChangeEvent, FormEvent } from "react";
-import { doc, addDoc, updateDoc, deleteDoc, collection, getDocs, getDocFromServer, getDoc, setDoc } from "firebase/firestore";
+import { doc, addDoc, updateDoc, deleteDoc, collection, getDocs, getDoc, setDoc } from "firebase/firestore";
 import { db, appId, handleFirestoreError, OperationType } from "./lib/firebase";
 import { Toaster, toast } from "sonner";
 import { cn } from "./lib/utils";
@@ -161,20 +161,8 @@ export default function App() {
     }
   }, [isDarkMode]);
 
-  // Connection Test & PWA Prompt
+  // PWA Prompt
   useEffect(() => {
-    const testConnection = async () => {
-      try {
-        await getDocFromServer(doc(db, COLLECTIONS.CONNECTION_TEST, "test"));
-        console.log("Firebase connection test successful.");
-      } catch (error) {
-        if (error instanceof Error && error.message.includes("the client is offline")) {
-          console.error("Please check your Firebase configuration. The client is offline.");
-        }
-      }
-    };
-    testConnection();
-
     const handleBeforeInstallPrompt = (e: any) => {
       e.preventDefault();
       setDeferredPrompt(e);

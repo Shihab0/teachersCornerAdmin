@@ -4,10 +4,12 @@ import { db, handleFirestoreError, OperationType } from "../lib/firebase";
 import { COLLECTIONS } from "../constants";
 import { Teacher } from "../types";
 
-export const usePublicTeachers = (): Teacher[] => {
+export const usePublicTeachers = (enabled: boolean = true): Teacher[] => {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
 
   useEffect(() => {
+    if (!enabled) return;
+
     const baseRef = collection(db, COLLECTIONS.TEACHERS);
     // Note: Querying with both `where` and `orderBy` on different fields requires a composite index in Firestore.
     // On first execution, Firebase console will provide an automated link to create the index if it doesn't exist yet.
@@ -33,7 +35,7 @@ export const usePublicTeachers = (): Teacher[] => {
     );
 
     return () => unsubscribe();
-  }, []);
+  }, [enabled]);
 
   return teachers;
 };

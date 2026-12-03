@@ -25,6 +25,7 @@ import { User as FirebaseUser } from "firebase/auth";
 import { collection, addDoc, doc, updateDoc } from "firebase/firestore";
 import { db, appId, handleFirestoreError, OperationType } from "../../lib/firebase";
 import { TeacherPreviewList } from "../public/TeacherPreviewList";
+import { WhatsAppFloatingButton } from "../public/WhatsAppFloatingButton";
 import type { PublicRoute } from "../public/PublicInfoPages";
 
 const TeacherModal = React.lazy(() =>
@@ -147,7 +148,7 @@ import {
 } from "../public/LandingTrustSections";
 import { usePublicTeachers } from "../../hooks/usePublicTeachers";
 import { useAreaStats } from "../../hooks/useAreaStats";
-import { useBlogPosts } from "../../hooks/useBlogPosts";
+import { useBlogPostBySlug, useBlogPosts } from "../../hooks/useBlogPosts";
 import { Deal } from "../../types";
 import heroMentoringImg from "../../assets/images/hero_tuition_mentoring_1795926171942.jpg";
 import kishoreganjCampusImg from "../../assets/images/kishoreganj_campus_trust_1795926171507.jpg";
@@ -188,9 +189,31 @@ export const Login = ({
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const previewTeachers = usePublicTeachers();
-  const { stats: areaStats } = useAreaStats();
-  const { posts: publishedPosts, recordBlogView } = useBlogPosts(false);
+  const isHomeRoute = currentRoute.type === "home";
+  const activeBlogSlug = currentRoute.type === "blog-post" ? currentRoute.slug : null;
+  const [slugPostResolved, setSlugPostResolved] = useState(false);
+  const shouldLoadFullBlogList =
+    isHomeRoute || currentRoute.type === "blog" || slugPostResolved;
+
+  const previewTeachers = usePublicTeachers(isHomeRoute);
+  const { stats: areaStats } = useAreaStats(true, isHomeRoute);
+  const {
+    posts: publishedPosts,
+    recordBlogView,
+  } = useBlogPosts(false, shouldLoadFullBlogList);
+  const { post: activeBlogPost, isLoading: isActiveBlogLoading } =
+    useBlogPostBySlug(activeBlogSlug, publishedPosts);
+
+  const hasActiveBlogPost = Boolean(activeBlogPost);
+  React.useEffect(() => {
+    if (!activeBlogSlug) {
+      setSlugPostResolved(false);
+      return;
+    }
+    if (hasActiveBlogPost) {
+      setSlugPostResolved(true);
+    }
+  }, [activeBlogSlug, hasActiveBlogPost]);
 
   React.useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -621,6 +644,8 @@ export const Login = ({
           <BlogPostReaderPage
             slug={currentRoute.slug}
             posts={publishedPosts}
+            directPost={activeBlogPost}
+            isLoading={isActiveBlogLoading}
             onBackHome={() => navigateTo("/")}
             onOpenBlogIndex={() => navigateTo("/blog")}
             onOpenPost={(slug) => navigateTo(`/blog/${slug}`)}
@@ -1143,6 +1168,14 @@ export const Login = ({
           </div>
         </div>
       </footer>
+
+      <WhatsAppFloatingButton
+        className={
+          isAdminLoggedIn && onReturnToAdmin
+            ? "bottom-16 right-4 sm:bottom-16 sm:right-6"
+            : "bottom-5 right-5 sm:bottom-6 sm:right-6"
+        }
+      />
 
       {isAdminLoggedIn && onReturnToAdmin && (
         <button

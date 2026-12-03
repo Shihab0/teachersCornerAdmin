@@ -4,14 +4,17 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocs,
   increment,
+  limit,
   onSnapshot,
   query,
   updateDoc,
   where,
 } from "firebase/firestore";
+import firebaseConfig from "../../firebase-applet-config.json";
 import { COLLECTIONS } from "../constants";
-import { db, handleFirestoreError, OperationType } from "../lib/firebase";
+import { appId, db, handleFirestoreError, OperationType } from "../lib/firebase";
 import { BlogPost } from "../types";
 import {
   estimateReadTime,
@@ -22,8 +25,162 @@ import {
 
 const STARTER_VIEWS_STORAGE_KEY = "tc_starter_blog_views";
 const VIEWED_SESSION_PREFIX = "tc_blog_viewed_";
+const SLUG_CACHE_PREFIX = "tc_blog_slug_v1_";
 const STARTER_VIEWS_EVENT = "tc-starter-views-updated";
 const viewedInMemory = new Set<string>();
+
+type FirestoreRestValue = {
+  stringValue?: string;
+  integerValue?: string;
+  doubleValue?: number;
+  booleanValue?: boolean;
+};
+
+type FirestoreRestRow = {
+  document?: {
+    name?: string;
+    fields?: Record<string, FirestoreRestValue>;
+  };
+};
+
+function getRestString(
+  fields: Record<string, FirestoreRestValue> | undefined,
+  key: string
+): string {
+  return fields?.[key]?.stringValue ?? "";
+}
+
+function getRestNumber(
+  fields: Record<string, FirestoreRestValue> | undefined,
+  key: string
+): number | undefined {
+  const f = fields?.[key];
+  if (!f) return undefined;
+  if (typeof f.doubleValue === "number" && Number.isFinite(f.doubleValue)) {
+    return f.doubleValue;
+  }
+  if (typeof f.integerValue === "string") {
+    const n = Number(f.integerValue);
+    if (Number.isFinite(n)) return n;
+  }
+  return undefined;
+}
+
+function decodeRestBlogDocument(row: FirestoreRestRow): BlogPost | null {
+  const doc = row.document;
+  if (!doc?.name || !doc.fields) return null;
+  const id = doc.name.split("/").pop()?.trim() || "";
+  if (!id) return null;
+
+  const fields = doc.fields;
+  const status = getRestString(fields, "status");
+  if (status !== "Published" && status !== "Draft") return null;
+
+  const title = getRestString(fields, "title");
+  const slug = getRestString(fields, "slug");
+  const content = getRestString(fields, "content");
+  if (!title || !slug || !content) return null;
+
+  return {
+    id,
+    title,
+    slug,
+    excerpt: getRestString(fields, "excerpt"),
+    content,
+    category: getRestString(fields, "category") || "অভিভাবক গাইড",
+    coverImage: getRestString(fields, "coverImage"),
+    authorName: getRestString(fields, "authorName") || "Teacher's Corner Editorial",
+    readTimeMinutes: getRestNumber(fields, "readTimeMinutes") || estimateReadTime(content),
+    status,
+    seoTitle: getRestString(fields, "seoTitle") || title,
+    metaDescription: getRestString(fields, "metaDescription"),
+    keywords: getRestString(fields, "keywords"),
+    viewCount: getRestNumber(fields, "viewCount") ?? 0,
+    createdAt: getRestNumber(fields, "createdAt") || Date.now(),
+    updatedAt: getRestNumber(fields, "updatedAt") || Date.now(),
+    publishedAt: getRestNumber(fields, "publishedAt"),
+  };
+}
+
+async function fetchPublishedBlogBySlugViaRest(slug: string): Promise<BlogPost | null> {
+  const endpoint = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/artifacts/${appId}/public/data:runQuery?key=${encodeURIComponent(firebaseConfig.apiKey)}`;
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(6000),
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: "tc_blog_posts" }],
+        where: {
+          compositeFilter: {
+            op: "AND",
+            filters: [
+              {
+                fieldFilter: {
+                  field: { fieldPath: "status" },
+                  op: "EQUAL",
+                  value: { stringValue: "Published" },
+                },
+              },
+              {
+                fieldFilter: {
+                  field: { fieldPath: "slug" },
+                  op: "EQUAL",
+                  value: { stringValue: slug },
+                },
+              },
+            ],
+          },
+        },
+        limit: 1,
+      },
+    }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Firestore REST runQuery failed (${res.status})`);
+  }
+
+  const rows = (await res.json()) as FirestoreRestRow[];
+  for (const row of rows) {
+    const parsed = decodeRestBlogDocument(row);
+    if (parsed && parsed.status === "Published") {
+      return parsed;
+    }
+  }
+  return null;
+}
+
+function readCachedSlugPost(slug: string | null): BlogPost | null {
+  if (!slug) return null;
+  try {
+    const raw = window.localStorage.getItem(`${SLUG_CACHE_PREFIX}${slug.toLowerCase()}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as BlogPost;
+    if (parsed && parsed.id && parsed.slug && parsed.content) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedSlugPost(post: BlogPost) {
+  if (!post?.slug || post.isStarter) return;
+  try {
+    const cacheCopy: BlogPost =
+      post.coverImage && post.coverImage.startsWith("data:") && post.coverImage.length > 120000
+        ? { ...post, coverImage: "" }
+        : post;
+    window.localStorage.setItem(
+      `${SLUG_CACHE_PREFIX}${post.slug.toLowerCase()}`,
+      JSON.stringify(cacheCopy)
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 function readStarterViews(): Record<string, number> {
   try {
@@ -72,12 +229,147 @@ function markViewedInSession(postId: string) {
   }
 }
 
-export const useBlogPosts = (includeDrafts = false) => {
+export const useBlogPostBySlug = (
+  slug: string | null,
+  loadedPosts: BlogPost[]
+) => {
+  const normalizedSlug = slug ? slug.trim().toLowerCase() : "";
+
+  const matchedFromList = useMemo(() => {
+    if (!slug) return null;
+    return (
+      loadedPosts.find((p) => p.slug === slug) ||
+      loadedPosts.find((p) => p.slug.toLowerCase() === normalizedSlug) ||
+      null
+    );
+  }, [loadedPosts, slug, normalizedSlug]);
+
+  const [directPost, setDirectPost] = useState<BlogPost | null>(() =>
+    readCachedSlugPost(slug)
+  );
+  const [fetching, setFetching] = useState<boolean>(
+    () => Boolean(slug && !matchedFromList && !readCachedSlugPost(slug))
+  );
+
+  useEffect(() => {
+    if (!slug) {
+      setDirectPost(null);
+      setFetching(false);
+      return;
+    }
+
+    const cached = readCachedSlugPost(slug);
+    if (cached) {
+      setDirectPost(cached);
+    } else {
+      setDirectPost(null);
+    }
+
+    let cancelled = false;
+    setFetching(!matchedFromList && !cached);
+
+    const resolveSlug = async () => {
+      const candidates: string[] = [slug];
+      if (normalizedSlug && normalizedSlug !== slug) {
+        candidates.push(normalizedSlug);
+      }
+
+      const fetchViaRest = async (): Promise<BlogPost | null> => {
+        for (const candidate of candidates) {
+          const res = await fetchPublishedBlogBySlugViaRest(candidate);
+          if (res) return res;
+        }
+        return null;
+      };
+
+      const fetchViaSdk = async (): Promise<BlogPost | null> => {
+        const colRef = collection(db, COLLECTIONS.BLOG_POSTS);
+        for (const candidate of candidates) {
+          const snap = await getDocs(
+            query(
+              colRef,
+              where("status", "==", "Published"),
+              where("slug", "==", candidate),
+              limit(1)
+            )
+          );
+          if (!snap.empty) {
+            const d = snap.docs[0];
+            return { id: d.id, ...d.data() } as BlogPost;
+          }
+        }
+        return null;
+      };
+
+      let found: BlogPost | null = null;
+
+      try {
+        const restPromise = fetchViaRest().catch(() => null);
+        const sdkPromise = fetchViaSdk().catch(() => null);
+
+        // Apply whichever single-document lookup returns a post first
+        const firstNonNull = await new Promise<BlogPost | null>((resolve) => {
+          let pending = 2;
+          let settled = false;
+
+          const finish = (val: BlogPost | null) => {
+            pending -= 1;
+            if (!settled && val) {
+              settled = true;
+              resolve(val);
+            } else if (!settled && pending === 0) {
+              settled = true;
+              resolve(null);
+            }
+          };
+
+          restPromise.then(finish);
+          sdkPromise.then(finish);
+        });
+
+        found = firstNonNull;
+      } catch {
+        // Ignore lookup error and rely on fallback state
+      }
+
+      if (cancelled) return;
+
+      if (found) {
+        writeCachedSlugPost(found);
+        setDirectPost(found);
+      }
+      setFetching(false);
+    };
+
+    resolveSlug();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, normalizedSlug]);
+
+  const effectivePost = useMemo(() => {
+    if (matchedFromList && !matchedFromList.isStarter) {
+      return matchedFromList;
+    }
+    if (directPost) return directPost;
+    return matchedFromList;
+  }, [matchedFromList, directPost]);
+
+  const isLoading = Boolean(slug && !effectivePost && fetching);
+
+  return {
+    post: effectivePost,
+    isLoading,
+  };
+};
+
+export const useBlogPosts = (includeDrafts = false, enabled = true) => {
   const [firestorePosts, setFirestorePosts] = useState<BlogPost[]>([]);
   const [starterViews, setStarterViews] = useState<Record<string, number>>(() =>
     readStarterViews()
   );
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [hasLoadedFromServer, setHasLoadedFromServer] = useState(false);
 
   useEffect(() => {
@@ -91,6 +383,12 @@ export const useBlogPosts = (includeDrafts = false) => {
   }, []);
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
     const colRef = collection(db, COLLECTIONS.BLOG_POSTS);
     const q = includeDrafts
       ? query(colRef)
@@ -123,7 +421,7 @@ export const useBlogPosts = (includeDrafts = false) => {
     );
 
     return () => unsubscribe();
-  }, [includeDrafts]);
+  }, [includeDrafts, enabled]);
 
   const starterPostsWithViews = useMemo(
     () =>
@@ -260,6 +558,7 @@ export const useBlogPosts = (includeDrafts = false) => {
     posts,
     firestoreCount: firestorePosts.length,
     loading,
+    hasLoadedFromServer,
     recordBlogView,
     saveBlogPost,
     deleteBlogPost,

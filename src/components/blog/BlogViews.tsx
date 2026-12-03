@@ -340,6 +340,8 @@ export const BlogArchivePage: React.FC<BlogArchivePageProps> = ({
 interface BlogPostReaderPageProps {
   slug: string;
   posts: BlogPost[];
+  directPost?: BlogPost | null;
+  isLoading?: boolean;
   onBackHome: () => void;
   onOpenBlogIndex: () => void;
   onOpenPost: (slug: string) => void;
@@ -351,6 +353,8 @@ interface BlogPostReaderPageProps {
 export const BlogPostReaderPage: React.FC<BlogPostReaderPageProps> = ({
   slug,
   posts,
+  directPost = null,
+  isLoading = false,
   onBackHome,
   onOpenBlogIndex,
   onOpenPost,
@@ -362,10 +366,15 @@ export const BlogPostReaderPage: React.FC<BlogPostReaderPageProps> = ({
   const onRecordViewRef = useRef(onRecordView);
   onRecordViewRef.current = onRecordView;
 
-  const post = useMemo(
-    () => posts.find((p) => p.slug === slug),
-    [posts, slug]
-  );
+  const post = useMemo(() => {
+    const lower = slug.toLowerCase();
+    const listMatch =
+      posts.find((p) => p.slug === slug) ||
+      posts.find((p) => p.slug.toLowerCase() === lower);
+    if (listMatch && !listMatch.isStarter) return listMatch;
+    if (directPost && directPost.slug.toLowerCase() === lower) return directPost;
+    return listMatch || directPost || undefined;
+  }, [posts, slug, directPost]);
 
   const postId = post?.id;
   const postStatus = post?.status;
@@ -381,7 +390,10 @@ export const BlogPostReaderPage: React.FC<BlogPostReaderPageProps> = ({
   }, [postId, postStatus, postIsStarter]);
 
   const relatedPosts = useMemo(
-    () => posts.filter((p) => p.slug !== slug).slice(0, 2),
+    () =>
+      posts
+        .filter((p) => p.slug.toLowerCase() !== slug.toLowerCase())
+        .slice(0, 2),
     [posts, slug]
   );
 
@@ -460,6 +472,37 @@ export const BlogPostReaderPage: React.FC<BlogPostReaderPageProps> = ({
       if (existing) existing.remove();
     };
   }, [post]);
+
+  if (!post && isLoading) {
+    return (
+      <main className="py-8 sm:py-16 px-4 sm:px-6 bg-[#fdfdfd] dark:bg-[#020617] min-h-[75vh] transition-colors font-editorial">
+        <div className="max-w-4xl mx-auto space-y-8 sm:space-y-10 animate-pulse">
+          <div className="max-w-[740px] mx-auto flex items-center justify-between pb-5 border-b border-slate-200 dark:border-slate-800">
+            <div className="h-4 w-36 rounded-lg bg-slate-200 dark:bg-slate-800" />
+            <div className="h-8 w-28 rounded-xl bg-slate-200 dark:bg-slate-800" />
+          </div>
+
+          <div className="max-w-[740px] mx-auto space-y-4">
+            <div className="h-4 w-56 rounded-lg bg-emerald-100 dark:bg-emerald-950/60" />
+            <div className="h-9 sm:h-11 w-full rounded-xl bg-slate-200 dark:bg-slate-800" />
+            <div className="h-9 sm:h-11 w-4/5 rounded-xl bg-slate-200 dark:bg-slate-800" />
+            <div className="h-5 w-full rounded-lg bg-slate-100 dark:bg-slate-800/70" />
+          </div>
+
+          <div className="max-w-4xl mx-auto aspect-[16/9] rounded-2xl sm:rounded-3xl bg-slate-200 dark:bg-slate-800" />
+
+          <div className="max-w-[740px] mx-auto space-y-4 pt-2">
+            <div className="h-4 w-full rounded bg-slate-200 dark:bg-slate-800" />
+            <div className="h-4 w-11/12 rounded bg-slate-200 dark:bg-slate-800" />
+            <div className="h-4 w-10/12 rounded bg-slate-200 dark:bg-slate-800" />
+            <p className="text-xs font-semibold text-slate-400 dark:text-slate-500 pt-2">
+              আর্টিকেল লোড হচ্ছে...
+            </p>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   if (!post) {
     return (
