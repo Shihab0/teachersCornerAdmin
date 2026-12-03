@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { Teacher } from "../../types";
-import { Search, Filter, Phone, MapPin, GraduationCap, Star, CheckCircle2, XCircle, Trash2, Loader2, ChevronDown, ChevronUp, Briefcase, BookOpen, Award, Facebook, IdCard, CheckSquare, Square } from "lucide-react";
+import { Search, Filter, Phone, MapPin, GraduationCap, Star, CheckCircle2, XCircle, Trash2, Loader2, ChevronDown, ChevronUp, Briefcase, BookOpen, Award, Facebook, IdCard, CheckSquare, Square, X } from "lucide-react";
 import { Icon } from "../ui/Icon";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import { Skeleton } from "../ui/Skeleton";
 import { ConfirmDialog } from "../modals/ConfirmDialog";
 import { AdminTeacherNotes } from "./AdminTeacherNotes";
 import { HONOURS_SUBJECTS } from "../../constants";
+import { sanitizeHttpUrl, sanitizeSafeImageUrl } from "../../lib/urlSafety";
 
 interface PendingTeachersListProps {
   teachers: Teacher[];
@@ -29,6 +30,7 @@ export const PendingTeachersList: React.FC<PendingTeachersListProps> = ({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isBulkProcessing, setIsBulkProcessing] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [previewStudentIdUrl, setPreviewStudentIdUrl] = useState<string | null>(null);
 
   const filteredTeachers = useMemo(() => {
     return teachers.filter(t => {
@@ -387,49 +389,58 @@ export const PendingTeachersList: React.FC<PendingTeachersListProps> = ({
                       </div>
 
                       {/* Social & ID */}
-                      {(teacher.facebookLink || teacher.studentIdUrl) && (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          {teacher.facebookLink && (
-                            <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm">
-                              <div className="text-[8px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
-                                <Facebook size={12} className="text-emerald-500" /> ফেসবুক প্রোফাইল
+                      {(teacher.facebookLink || teacher.studentIdUrl) && (() => {
+                        const safeFacebookUrl = sanitizeHttpUrl(teacher.facebookLink);
+                        const safeStudentIdUrl = sanitizeSafeImageUrl(teacher.studentIdUrl);
+                        if (!teacher.facebookLink && !safeStudentIdUrl) return null;
+                        return (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {teacher.facebookLink && (
+                              <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm">
+                                <div className="text-[8px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                                  <Facebook size={12} className="text-emerald-500" /> ফেসবুক প্রোফাইল
+                                </div>
+                                {safeFacebookUrl ? (
+                                  <a href={safeFacebookUrl} target="_blank" rel="noopener noreferrer" className="text-emerald-600 dark:text-emerald-400 text-[10px] font-black hover:underline truncate block">
+                                    {safeFacebookUrl}
+                                  </a>
+                                ) : (
+                                  <span className="text-slate-500 dark:text-slate-400 text-[10px] font-bold truncate block">
+                                    অবৈধ লিংক (নিরাপত্তার কারণে ব্লক করা হয়েছে)
+                                  </span>
+                                )}
                               </div>
-                              <a href={teacher.facebookLink} target="_blank" rel="noopener noreferrer" className="text-emerald-600 dark:text-emerald-400 text-[10px] font-black hover:underline truncate block">
-                                {teacher.facebookLink}
-                              </a>
-                            </div>
-                          )}
-                          {teacher.studentIdUrl && (
-                            <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm">
-                              <div className="text-[8px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
-                                <IdCard size={12} className="text-emerald-500" /> স্টুডেন্ট আইডি
-                              </div>
-                              <div className="relative group/id overflow-hidden rounded-lg border border-slate-100 dark:border-slate-800 aspect-video bg-slate-50 dark:bg-slate-800/50">
-                                <img 
-                                  src={teacher.studentIdUrl} 
-                                  alt="Student ID" 
-                                  className="w-full h-full object-contain transition-transform duration-500 group-hover/id:scale-105"
-                                  referrerPolicy="no-referrer"
-                                />
-                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/id:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                                  <button 
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      const win = window.open();
-                                      if (win) {
-                                        win.document.write(`<img src="${teacher.studentIdUrl}" style="max-width:100%; height:auto;" />`);
-                                      }
-                                    }}
-                                    className="px-3 py-1.5 bg-white text-slate-900 rounded-md text-[8px] font-black uppercase tracking-widest hover:bg-emerald-50 transition-colors"
-                                  >
-                                    বড় করে দেখুন
-                                  </button>
+                            )}
+                            {safeStudentIdUrl && (
+                              <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm">
+                                <div className="text-[8px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                                  <IdCard size={12} className="text-emerald-500" /> স্টুডেন্ট আইডি
+                                </div>
+                                <div className="relative group/id overflow-hidden rounded-lg border border-slate-100 dark:border-slate-800 aspect-video bg-slate-50 dark:bg-slate-800/50">
+                                  <img 
+                                    src={safeStudentIdUrl} 
+                                    alt="Student ID" 
+                                    className="w-full h-full object-contain transition-transform duration-500 group-hover/id:scale-105"
+                                    referrerPolicy="no-referrer"
+                                  />
+                                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/id:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                                    <button 
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setPreviewStudentIdUrl(safeStudentIdUrl);
+                                      }}
+                                      className="px-3 py-1.5 bg-white text-slate-900 rounded-md text-[8px] font-black uppercase tracking-widest hover:bg-emerald-50 transition-colors cursor-pointer"
+                                    >
+                                      বড় করে দেখুন
+                                    </button>
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          )}
-                        </div>
-                      )}
+                            )}
+                          </div>
+                        );
+                      })()}
 
                       {/* Admin Teacher Notes */}
                       <AdminTeacherNotes teacher={teacher} />
@@ -485,6 +496,33 @@ export const PendingTeachersList: React.FC<PendingTeachersListProps> = ({
         onCancel={() => setConfirmDeleteId(null)}
         isDanger={true}
       />
+
+      {previewStudentIdUrl && (
+        <div
+          className="fixed inset-0 z-[120] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setPreviewStudentIdUrl(null)}
+        >
+          <div
+            className="relative max-w-2xl w-full bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setPreviewStudentIdUrl(null)}
+              aria-label="প্রিভিউ বন্ধ করুন"
+              className="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-900/80 text-white flex items-center justify-center hover:bg-slate-900 transition-colors cursor-pointer"
+            >
+              <X size={18} />
+            </button>
+            <img
+              src={previewStudentIdUrl}
+              alt="Student ID Preview"
+              className="w-full max-h-[80vh] object-contain rounded-xl bg-slate-50 dark:bg-slate-800"
+              referrerPolicy="no-referrer"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

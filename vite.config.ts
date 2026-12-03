@@ -4,16 +4,28 @@ import path from 'path';
 import {defineConfig, loadEnv, Plugin} from 'vite';
 
 const ALLOWED_SMS_HOSTS = new Set(['bulksmsbd.net', 'www.bulksmsbd.net']);
-const DEFAULT_SMS_API_URL = 'http://bulksmsbd.net/api/smsapi';
+const DEFAULT_SMS_API_URL = 'https://bulksmsbd.net/api/smsapi';
+const FALLBACK_PUBLIC_ORIGIN = 'https://tcorner.netlify.app';
+
+const MAX_BODY_BYTES = 16 * 1024;
+const IP_WINDOW_MS = 15 * 60 * 1000;
+const MAX_OTP_PER_IP_WINDOW = 15;
+const PHONE_COOLDOWN_MS = 60 * 1000;
+const PHONE_DAILY_WINDOW_MS = 24 * 60 * 60 * 1000;
+const MAX_OTP_PER_PHONE_DAY = 5;
+
+const ipHits = new Map<string, number[]>();
+const phoneHistory = new Map<string, {lastSentAt: number; timestamps: number[]}>();
 
 function resolveSafeSmsUrl(rawUrl?: string): URL {
   if (rawUrl) {
     try {
       const parsed = new URL(rawUrl.trim());
       if (
-        (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+        (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
         ALLOWED_SMS_HOSTS.has(parsed.hostname.toLowerCase())
       ) {
+        parsed.protocol = 'https:';
         return parsed;
       }
     } catch {
@@ -23,8 +35,78 @@ function resolveSafeSmsUrl(rawUrl?: string): URL {
   return new URL(DEFAULT_SMS_API_URL);
 }
 
+function resolveSafeBaseUrl(
+  protoHeader: unknown,
+  hostHeader: unknown,
+  envAppUrl?: string
+): string {
+  const rawProto =
+    typeof protoHeader === 'string'
+      ? protoHeader.split(',')[0].trim().toLowerCase()
+      : 'https';
+  const safeProto = rawProto === 'http' || rawProto === 'https' ? rawProto : 'https';
+
+  const rawHost =
+    typeof hostHeader === 'string' ? hostHeader.split(',')[0].trim() : '';
+
+  if (
+    rawHost &&
+    rawHost.length <= 253 &&
+    /^[a-zA-Z0-9.-]+(:\d{1,5})?$/.test(rawHost) &&
+    !rawHost.includes('..')
+  ) {
+    return `${safeProto}://${rawHost}`;
+  }
+
+  const configuredUrl = (envAppUrl || '').trim();
+  if (configuredUrl) {
+    try {
+      const parsed = new URL(configuredUrl);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.origin;
+      }
+    } catch {
+      // Fall through
+    }
+  }
+
+  return FALLBACK_PUBLIC_ORIGIN;
+}
+
+function checkOtpRateLimit(ip: string, phone: string): string | null {
+  const now = Date.now();
+  const recentIp = (ipHits.get(ip) || []).filter((ts) => now - ts < IP_WINDOW_MS);
+  if (recentIp.length >= MAX_OTP_PER_IP_WINDOW) {
+    return 'অনেকবার চেষ্টা করা হয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।';
+  }
+
+  const phoneState = phoneHistory.get(phone);
+  if (phoneState) {
+    if (now - phoneState.lastSentAt < PHONE_COOLDOWN_MS) {
+      const waitSec = Math.ceil((PHONE_COOLDOWN_MS - (now - phoneState.lastSentAt)) / 1000);
+      return `অনুগ্রহ করে ${waitSec} সেকেন্ড অপেক্ষা করে আবার চেষ্টা করুন।`;
+    }
+    const recentPhone = phoneState.timestamps.filter(
+      (ts) => now - ts < PHONE_DAILY_WINDOW_MS
+    );
+    if (recentPhone.length >= MAX_OTP_PER_PHONE_DAY) {
+      return 'এই নম্বরে আজকের সর্বোচ্চ ওটিপি লিমিট শেষ হয়েছে।';
+    }
+    phoneHistory.set(phone, {
+      lastSentAt: now,
+      timestamps: [...recentPhone, now],
+    });
+  } else {
+    phoneHistory.set(phone, {lastSentAt: now, timestamps: [now]});
+  }
+
+  ipHits.set(ip, [...recentIp, now]);
+  return null;
+}
+
 function bulkSmsOtpPlugin(env: Record<string, string>): Plugin {
   const otpMiddleware = (req: any, res: any) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     if (req.method !== 'POST') {
       res.statusCode = 405;
       res.setHeader('Content-Type', 'application/json');
@@ -33,11 +115,24 @@ function bulkSmsOtpPlugin(env: Record<string, string>): Plugin {
     }
 
     let body = '';
-    req.on('data', (chunk: any) => {
+    let byteCount = 0;
+    let payloadTooLarge = false;
+
+    req.on('data', (chunk: Buffer | string) => {
+      if (payloadTooLarge) return;
+      byteCount += Buffer.byteLength(chunk);
+      if (byteCount > MAX_BODY_BYTES) {
+        payloadTooLarge = true;
+        res.statusCode = 413;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({error: 'অনুরোধের আকার অনেক বড়।'}));
+        return;
+      }
       body += chunk.toString();
     });
 
     req.on('end', async () => {
+      if (payloadTooLarge) return;
       try {
         const parsedBody = JSON.parse(body || '{}');
         const {phone, otp} = parsedBody as {phone?: unknown; otp?: unknown};
@@ -76,6 +171,21 @@ function bulkSmsOtpPlugin(env: Record<string, string>): Plugin {
               error: 'সঠিক ৪-ডিজিটের ওটিপি কোড প্রয়োজন।',
             })
           );
+          return;
+        }
+
+        const forwarded = req.headers['x-forwarded-for'];
+        const clientIp = (
+          typeof forwarded === 'string' && forwarded.trim()
+            ? forwarded.split(',')[0].trim()
+            : req.socket?.remoteAddress || 'unknown'
+        ).slice(0, 64);
+
+        const rateError = checkOtpRateLimit(clientIp, localPhone);
+        if (rateError) {
+          res.statusCode = 429;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({error: rateError}));
           return;
         }
 
@@ -119,7 +229,10 @@ function bulkSmsOtpPlugin(env: Record<string, string>): Plugin {
         url.searchParams.set('senderid', senderId);
         url.searchParams.set('message', smsMessage);
 
-        const gatewayRes = await fetch(url.toString(), {method: 'GET'});
+        const gatewayRes = await fetch(url.toString(), {
+          method: 'GET',
+          signal: AbortSignal.timeout(8000),
+        });
         const gatewayText = await gatewayRes.text();
 
         let gatewayCode = 0;
@@ -180,9 +293,11 @@ function bulkSmsOtpPlugin(env: Record<string, string>): Plugin {
   };
 
   const sitemapMiddleware = async (req: any, res: any) => {
-    const proto = (req.headers['x-forwarded-proto'] as string) || 'https';
-    const host = (req.headers['x-forwarded-host'] as string) || req.headers.host || 'localhost:3000';
-    const baseUrl = `${proto}://${host}`;
+    const baseUrl = resolveSafeBaseUrl(
+      req.headers['x-forwarded-proto'],
+      req.headers['x-forwarded-host'] || req.headers.host,
+      process.env.APP_URL || env.APP_URL
+    );
     const today = new Date().toISOString().split('T')[0];
     const fallbackSlugs = [
       'kishoreganj-e-bhalo-home-tutor-khujben-kivabe',
@@ -266,7 +381,12 @@ function bulkSmsOtpPlugin(env: Record<string, string>): Plugin {
     ];
 
     const escapeXml = (val: string) =>
-      val.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      val
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -283,6 +403,7 @@ ${routes
 </urlset>`;
     res.statusCode = 200;
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     res.end(xml);
   };
 
@@ -303,9 +424,6 @@ export default defineConfig(({mode}) => {
   const env = loadEnv(mode, '.', '');
   return {
     plugins: [react(), tailwindcss(), bulkSmsOtpPlugin(env)],
-    define: {
-      'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

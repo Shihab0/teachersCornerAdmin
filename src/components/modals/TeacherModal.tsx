@@ -8,6 +8,7 @@ import { useStore } from "../../store/useStore";
 import { cn } from "../../lib/utils";
 import { HONOURS_SUBJECTS } from "../../constants";
 import { KISHOREGANJ_AREAS } from "../../lib/areaUtils";
+import { sanitizeHttpUrl, sanitizeSafeImageUrl } from "../../lib/urlSafety";
 
 const KISHOREGANJ_INSTITUTIONS = [
   "Gurudayal Govt. College", "Kishoreganj Govt. Boys' High School", 
@@ -178,34 +179,42 @@ export const TeacherModal: React.FC<TeacherModalProps> = ({
         setIsSubmitting(false);
         return;
       }
+      const trimmedFacebook = formData.facebookLink.trim();
+      const safeFacebookLink = trimmedFacebook ? sanitizeHttpUrl(trimmedFacebook) : "";
+      if (trimmedFacebook && !safeFacebookLink) {
+        toast.error("সঠিক ফেসবুক প্রোফাইল লিংক (https://...) দিন অথবা ঘরটি খালি রাখুন।");
+        setIsSubmitting(false);
+        return;
+      }
+
       const finalCollegeName = formData.collegeName === "Others" ? customCollege : formData.collegeName;
       const finalPresentAddress = formData.presentAddress === "Others (অন্যান্য)" ? customPresentAddress : formData.presentAddress;
       const finalHonoursSubject = formData.honoursSubject === "Others" ? customHonoursSubject : formData.honoursSubject;
 
       await onAdd({
-        name: formData.name,
-        phone: formData.phone,
+        name: formData.name.trim(),
+        phone: formData.phone.trim(),
         gender: formData.gender as "Male" | "Female",
-        photoUrl: formData.photoUrl,
-        collegeName: finalCollegeName,
-        presentAddress: finalPresentAddress,
-        permanentAddress: formData.permanentAddress,
+        photoUrl: sanitizeSafeImageUrl(formData.photoUrl),
+        collegeName: finalCollegeName.trim(),
+        presentAddress: finalPresentAddress.trim(),
+        permanentAddress: formData.permanentAddress.trim(),
         education: {
           ssc: { year: formData.sscYear, group: formData.sscGroup, gpa: formData.sscGpa },
           hsc: { year: formData.hscYear, group: formData.hscGroup, gpa: formData.hscGpa },
           honours: { year: formData.honoursYear, subject: finalHonoursSubject, studyYear: formData.honoursStudyYear, gpa: formData.honoursGpa },
         },
-        experience: formData.experience,
+        experience: formData.experience.trim(),
         hasCurrentTuition: formData.hasCurrentTuition,
-        interestedSubjectsAndClasses: formData.interestedSubjectsAndClasses,
+        interestedSubjectsAndClasses: formData.interestedSubjectsAndClasses.trim(),
         isMedical: formData.isMedical,
-        medicalInstitution: formData.isMedical ? formData.medicalInstitution : "",
+        medicalInstitution: formData.isMedical ? formData.medicalInstitution.trim() : "",
         isPublicUniversity: formData.isPublicUniversity,
-        publicUniversityName: formData.isPublicUniversity ? formData.publicUniversityName : "",
+        publicUniversityName: formData.isPublicUniversity ? formData.publicUniversityName.trim() : "",
         canTeachHSC: formData.canTeachHSC,
-        hscSubject: formData.canTeachHSC ? formData.hscSubject : "",
-        facebookLink: formData.facebookLink,
-        studentIdUrl: formData.studentIdUrl,
+        hscSubject: formData.canTeachHSC ? formData.hscSubject.trim() : "",
+        facebookLink: safeFacebookLink,
+        studentIdUrl: sanitizeSafeImageUrl(formData.studentIdUrl),
         rating: parseFloat(formData.rating),
         createdAt: initialData?.createdAt || Date.now(),
       });

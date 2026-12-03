@@ -12,10 +12,16 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-+.]+$');
+    }
+
     function isAdmin() {
       return isAuthenticated()
         && 'email' in request.auth.token
         && request.auth.token.email is string
+        && 'email_verified' in request.auth.token
+        && request.auth.token.email_verified == true
         && (
           request.auth.token.email.lower() in [
             "ataharshihab1@gmail.com",
@@ -23,39 +29,91 @@ service cloud.firestore {
             "teacherscorner01@gmail.com",
             "dipu.tc@gmail.com",
             "shimanto.tc@gmail.com"
-          ] || (request.auth.token.email.matches(".*@teacherscorner\\.com$") && request.auth.token.email_verified == true)
+          ] || request.auth.token.email.matches(".*@teacherscorner\\.com$")
         );
     }
 
     // Validation Functions
+    function isValidTeacherPayload(data) {
+      return data.keys().hasAll(['name', 'phone', 'status'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.phone is string && data.phone.size() > 0 && data.phone.size() <= 20
+        && data.status in ["Pending", "Approved", "Rejected"]
+        && (!("gender" in data) || (data.gender is string && data.gender in ["", "Male", "Female"]))
+        && (!("collegeName" in data) || (data.collegeName is string && data.collegeName.size() <= 200))
+        && (!("presentAddress" in data) || (data.presentAddress is string && data.presentAddress.size() <= 250))
+        && (!("permanentAddress" in data) || (data.permanentAddress is string && data.permanentAddress.size() <= 300))
+        && (!("experience" in data) || (data.experience is string && data.experience.size() <= 500))
+        && (!("interestedSubjectsAndClasses" in data) || (data.interestedSubjectsAndClasses is string && data.interestedSubjectsAndClasses.size() <= 1000))
+        && (!("medicalInstitution" in data) || (data.medicalInstitution is string && data.medicalInstitution.size() <= 200))
+        && (!("publicUniversityName" in data) || (data.publicUniversityName is string && data.publicUniversityName.size() <= 200))
+        && (!("hscSubject" in data) || (data.hscSubject is string && data.hscSubject.size() <= 300))
+        && (!("photoUrl" in data) || (data.photoUrl is string && data.photoUrl.size() <= 500000))
+        && (!("studentIdUrl" in data) || (data.studentIdUrl is string && data.studentIdUrl.size() <= 500000))
+        && (!("facebookLink" in data) || (data.facebookLink is string && data.facebookLink.size() <= 500 && (data.facebookLink == "" || data.facebookLink.matches('^https?://.*'))))
+        && (!("rating" in data) || (data.rating is number && data.rating >= 1 && data.rating <= 5))
+        && (!("adminMessage" in data) || (data.adminMessage is string && data.adminMessage.size() <= 2000))
+        && (!("internalNote" in data) || (data.internalNote is string && data.internalNote.size() <= 2000));
+    }
+
     function isValidTeacherCreate() {
       let data = request.resource.data;
-      let baseValid = data.keys().hasAll(['name', 'phone', 'status'])
-        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
-        && data.phone is string && data.phone.size() <= 20;
-      return baseValid && (
-        isAdmin() 
+      return isValidTeacherPayload(data) && (
+        isAdmin()
           ? data.status in ["Pending", "Approved", "Rejected"]
-          : data.status == "Pending"
+          : (
+            data.status == "Pending" &&
+            !("adminMessage" in data) &&
+            !("internalNote" in data) &&
+            (!("rating" in data) || data.rating == 5.0) &&
+            data.keys().hasOnly([
+              'name', 'phone', 'gender', 'photoUrl', 'collegeName',
+              'presentAddress', 'permanentAddress', 'education', 'experience',
+              'hasCurrentTuition', 'interestedSubjectsAndClasses', 'isMedical',
+              'medicalInstitution', 'isPublicUniversity', 'publicUniversityName',
+              'canTeachHSC', 'hscSubject', 'facebookLink', 'studentIdUrl',
+              'rating', 'createdAt', 'updatedAt', 'status'
+            ])
+          )
       );
     }
 
     function isValidTeacherUpdate() {
       let incoming = request.resource.data;
       let existing = resource.data;
-      return isAdmin() || (
-        incoming.status == "Pending" &&
-        incoming.phone == existing.phone &&
-        incoming.name is string && incoming.name.size() > 0 && incoming.name.size() <= 200
+      return isValidTeacherPayload(incoming) && (
+        isAdmin() || (
+          incoming.status == "Pending" &&
+          incoming.phone == existing.phone &&
+          (!('createdAt' in existing) || incoming.createdAt == existing.createdAt) &&
+          (!('rating' in existing) || incoming.rating == existing.rating) &&
+          incoming.diff(existing).affectedKeys().hasOnly([
+            'name', 'gender', 'photoUrl', 'collegeName',
+            'presentAddress', 'permanentAddress', 'education', 'experience',
+            'hasCurrentTuition', 'interestedSubjectsAndClasses', 'isMedical',
+            'medicalInstitution', 'isPublicUniversity', 'publicUniversityName',
+            'canTeachHSC', 'hscSubject', 'facebookLink', 'studentIdUrl',
+            'status', 'updatedAt', 'rating', 'createdAt'
+          ])
+        )
       );
     }
 
     function isValidTuitionRequestCreate() {
       let data = request.resource.data;
       return data.keys().hasAll(['guardianPhone'])
-        && data.guardianPhone is string && data.guardianPhone.size() <= 20
+        && data.keys().hasOnly([
+          'guardianName', 'guardianPhone', 'studentClass', 'subjects',
+          'area', 'details', 'daysPerWeek', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.guardianPhone is string && data.guardianPhone.size() > 0 && data.guardianPhone.size() <= 20
+        && (!("guardianName" in data) || (data.guardianName is string && data.guardianName.size() <= 200))
         && (!("studentClass" in data) || (data.studentClass is string && data.studentClass.size() <= 100))
-        && (!("details" in data) || (data.details is string && data.details.size() <= 1000));
+        && (!("subjects" in data) || (data.subjects is string && data.subjects.size() <= 300))
+        && (!("area" in data) || (data.area is string && data.area.size() <= 200))
+        && (!("daysPerWeek" in data) || (data.daysPerWeek is string && data.daysPerWeek.size() <= 100))
+        && (!("details" in data) || (data.details is string && data.details.size() <= 1000))
+        && (!("status" in data) || (isAdmin() ? data.status in ["Pending", "Approved", "Rejected"] : data.status == "Pending"));
     }
 
     function isValidDealWrite() {
@@ -78,6 +136,11 @@ service cloud.firestore {
     function isValidBlogPostWrite() {
       let data = request.resource.data;
       return data.keys().hasAll(['title', 'slug', 'content', 'status'])
+        && data.keys().hasOnly([
+          'title', 'slug', 'excerpt', 'content', 'category', 'coverImage',
+          'authorName', 'readTimeMinutes', 'status', 'seoTitle',
+          'metaDescription', 'keywords', 'viewCount', 'createdAt', 'updatedAt', 'publishedAt'
+        ])
         && data.title is string && data.title.size() > 0 && data.title.size() <= 250
         && data.slug is string && data.slug.size() > 0 && data.slug.size() <= 200
         && data.slug.matches('^[a-z0-9-]+$')
@@ -87,90 +150,133 @@ service cloud.firestore {
         && (!("category" in data) || (data.category is string && data.category.size() <= 100))
         && (!("coverImage" in data) || (data.coverImage is string && data.coverImage.size() <= 350000))
         && (!("authorName" in data) || (data.authorName is string && data.authorName.size() <= 120))
+        && (!("readTimeMinutes" in data) || (data.readTimeMinutes is number && data.readTimeMinutes >= 1 && data.readTimeMinutes <= 120))
         && (!("seoTitle" in data) || (data.seoTitle is string && data.seoTitle.size() <= 200))
         && (!("metaDescription" in data) || (data.metaDescription is string && data.metaDescription.size() <= 400))
-        && (!("keywords" in data) || (data.keywords is string && data.keywords.size() <= 500));
+        && (!("keywords" in data) || (data.keywords is string && data.keywords.size() <= 500))
+        && (!("viewCount" in data) || (data.viewCount is int && data.viewCount >= 0 && data.viewCount <= 100000000));
     }
 
     // Collection Rules
 
     // 1. Teachers Collection
     match /artifacts/{appId}/public/data/tc_teachers/{docId} {
-      allow create: if isValidTeacherCreate();
-      allow get: if true;
+      allow create: if isValidId(docId) && isValidTeacherCreate();
+      allow get: if isValidId(docId);
       allow list: if isAdmin() || resource.data.status == "Approved";
-      allow update: if isAdmin() || isValidTeacherUpdate();
-      allow delete: if isAdmin();
+      allow update: if isValidId(docId) && isValidTeacherUpdate();
+      allow delete: if isAdmin() && isValidId(docId);
     }
 
     // 1a. Public Teacher Status (Sanitized)
     match /artifacts/{appId}/public/data/tc_teacher_public_status/{phone} {
-      allow get, list: if true;
-      allow write: if isAdmin() || (
+      allow get: if isValidId(phone);
+      allow list: if isAdmin() || (request.query.limit != null && request.query.limit <= 5);
+      allow write: if isValidId(phone) && (isAdmin() || (
         request.resource.data.keys().hasAll(['phone', 'applications']) &&
+        request.resource.data.keys().hasOnly(['phone', 'applications']) &&
         request.resource.data.phone == phone &&
         request.resource.data.phone is string &&
         request.resource.data.phone.size() <= 20 &&
         request.resource.data.applications is list &&
-        request.resource.data.applications.size() <= 50
-      );
+        request.resource.data.applications.size() <= 20
+      ));
     }
 
     // 1b. Teacher OTP & Self-Service Dashboard Auth State
     match /artifacts/{appId}/public/data/tc_teacher_auth/{phone} {
-      allow get: if true;
-      allow write: if isAdmin() || (
+      allow get: if isValidId(phone);
+      allow write: if isValidId(phone) && (isAdmin() || (
+        phone.matches('^01[3-9]\\d{8}$') &&
         request.resource.data.keys().hasAll(['phone']) &&
+        request.resource.data.keys().hasOnly([
+          'phone', 'otpHash', 'expiresAt', 'attempts', 'dailyCount',
+          'dailyResetDate', 'lastSentAt', 'isVerified', 'pinHash', 'updatedAt'
+        ]) &&
         request.resource.data.phone == phone &&
         request.resource.data.phone is string &&
         request.resource.data.phone.size() <= 20 &&
-        (!("dailyCount" in request.resource.data) || request.resource.data.dailyCount is number) &&
-        (!("attempts" in request.resource.data) || request.resource.data.attempts is number)
-      );
+        (!("dailyCount" in request.resource.data) || (request.resource.data.dailyCount is number && request.resource.data.dailyCount >= 0 && request.resource.data.dailyCount <= 10)) &&
+        (!("attempts" in request.resource.data) || (request.resource.data.attempts is number && request.resource.data.attempts >= 0 && request.resource.data.attempts <= 5)) &&
+        (!("otpHash" in request.resource.data) || (request.resource.data.otpHash is string && request.resource.data.otpHash.size() <= 128)) &&
+        (!("dailyResetDate" in request.resource.data) || (request.resource.data.dailyResetDate is string && request.resource.data.dailyResetDate.size() <= 32)) &&
+        (!("pinHash" in request.resource.data) || (
+          request.resource.data.pinHash is string &&
+          request.resource.data.pinHash.size() <= 128 && (
+            request.resource.data.pinHash == "" ||
+            (resource != null && 'isVerified' in resource.data && resource.data.isVerified == true) ||
+            (resource != null && 'pinHash' in resource.data && request.resource.data.pinHash == resource.data.pinHash)
+          )
+        )) &&
+        (
+          resource == null ||
+          !("dailyResetDate" in resource.data) ||
+          !("dailyResetDate" in request.resource.data) ||
+          resource.data.dailyResetDate != request.resource.data.dailyResetDate ||
+          !("dailyCount" in resource.data) ||
+          (("dailyCount" in request.resource.data) && request.resource.data.dailyCount >= resource.data.dailyCount)
+        )
+      ));
     }
 
     // 2. Tuition Requests Collection
     match /artifacts/{appId}/public/data/tc_tuition_requests/{docId} {
-      allow create: if isAdmin() || isValidTuitionRequestCreate();
-      allow read, get, list, update, delete: if isAdmin();
+      allow create: if isValidId(docId) && isValidTuitionRequestCreate();
+      allow get, update, delete: if isAdmin() && isValidId(docId);
+      allow list: if isAdmin();
     }
 
     // 3. Tuition Deals Collection
     match /artifacts/{appId}/public/data/tc_deals/{docId} {
-      allow read, get, list: if isAdmin();
-      allow create, update: if isAdmin() && isValidDealWrite();
-      allow delete: if isAdmin();
+      allow get, delete: if isAdmin() && isValidId(docId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(docId) && isValidDealWrite();
     }
     
     // 3a. Public Tuition Deals Collection
     match /artifacts/{appId}/public/data/tc_deals_public/{docId} {
-      allow read, get, list: if true;
-      allow write: if isAdmin();
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow write: if isAdmin() && isValidId(docId);
     }
 
     // 4. Expenses Collection
     match /artifacts/{appId}/public/data/tc_expenses/{docId} {
-      allow read, get, list: if isAdmin();
-      allow create, update: if isAdmin() && isValidExpenseWrite();
-      allow delete: if isAdmin();
+      allow get, delete: if isAdmin() && isValidId(docId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(docId) && isValidExpenseWrite();
     }
 
-    // 4a. Area Stats Collection
+    // 4a. Area Stats Collection (docId uses localized area names)
     match /artifacts/{appId}/public/data/tc_area_stats/{docId} {
-      allow read, get, list: if true;
-      allow write: if isAdmin();
+      allow get: if docId is string && docId.size() > 0 && docId.size() <= 150;
+      allow list: if true;
+      allow write: if isAdmin() && docId is string && docId.size() > 0 && docId.size() <= 150;
     }
 
     // 4b. SEO Blog Posts Collection
     match /artifacts/{appId}/public/data/tc_blog_posts/{docId} {
-      allow get, list: if isAdmin() || resource.data.status == "Published";
-      allow create, update: if isAdmin() && isValidBlogPostWrite();
-      allow delete: if isAdmin();
+      allow get: if isValidId(docId) && (isAdmin() || resource.data.status == "Published");
+      allow list: if isAdmin() || resource.data.status == "Published";
+      allow create: if isAdmin() && isValidId(docId) && isValidBlogPostWrite();
+      allow update: if isValidId(docId) && isValidBlogPostWrite() && (
+        isAdmin() || (
+          resource.data.status == "Published" &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewCount']) &&
+          request.resource.data.viewCount is int &&
+          request.resource.data.viewCount >= 1 &&
+          (
+            (!("viewCount" in resource.data) && request.resource.data.viewCount == 1) ||
+            ("viewCount" in resource.data && request.resource.data.viewCount == resource.data.viewCount + 1)
+          )
+        )
+      );
+      allow delete: if isAdmin() && isValidId(docId);
     }
 
     // 5. Connection Test
     match /artifacts/{appId}/public/data/connection_test/{docId} {
-      allow get: if true;
+      allow get: if isValidId(docId);
     }
 
     match /test/connection {

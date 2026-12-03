@@ -90,6 +90,7 @@
         "seoTitle": { "type": "string", "maxLength": 200 },
         "metaDescription": { "type": "string", "maxLength": 400 },
         "keywords": { "type": "string", "maxLength": 500 },
+        "viewCount": { "type": "number" },
         "createdAt": { "type": "number" },
         "updatedAt": { "type": "number" },
         "publishedAt": { "type": "number" }

@@ -101,6 +101,7 @@ export interface BlogPost {
   seoTitle: string;
   metaDescription: string;
   keywords: string;
+  viewCount?: number;
   createdAt: number;
   updatedAt: number;
   publishedAt?: number;

@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Eye,
   Heart,
   MessageCircle,
   Search,
@@ -63,6 +64,11 @@ const BlogPostCard: React.FC<BlogCardProps> = ({ post, onSelect }) => {
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums">
               {post.readTimeMinutes || 3} মিনিট পড়া
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+              <Eye size={12} className="text-emerald-600 dark:text-emerald-400" />
+              {(post.viewCount ?? 0).toLocaleString()} ভিউ
             </span>
           </div>
 
@@ -337,6 +343,7 @@ interface BlogPostReaderPageProps {
   onBackHome: () => void;
   onOpenBlogIndex: () => void;
   onOpenPost: (slug: string) => void;
+  onRecordView?: (post: BlogPost) => void;
   onRequestTutor: () => void;
   onJoinTeacher: () => void;
 }
@@ -347,15 +354,31 @@ export const BlogPostReaderPage: React.FC<BlogPostReaderPageProps> = ({
   onBackHome,
   onOpenBlogIndex,
   onOpenPost,
+  onRecordView,
   onRequestTutor,
   onJoinTeacher,
 }) => {
   const [readProgress, setReadProgress] = useState(0);
+  const onRecordViewRef = useRef(onRecordView);
+  onRecordViewRef.current = onRecordView;
 
   const post = useMemo(
     () => posts.find((p) => p.slug === slug),
     [posts, slug]
   );
+
+  const postId = post?.id;
+  const postStatus = post?.status;
+  const postIsStarter = Boolean(post?.isStarter);
+
+  useEffect(() => {
+    if (!postId || postStatus !== "Published") return;
+    onRecordViewRef.current?.({
+      id: postId,
+      status: postStatus,
+      isStarter: postIsStarter,
+    } as BlogPost);
+  }, [postId, postStatus, postIsStarter]);
 
   const relatedPosts = useMemo(
     () => posts.filter((p) => p.slug !== slug).slice(0, 2),
@@ -553,6 +576,11 @@ export const BlogPostReaderPage: React.FC<BlogPostReaderPageProps> = ({
                 <span>{post.authorName}</span>
               </>
             )}
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1.5 font-mono tabular-nums font-semibold text-slate-600 dark:text-slate-300">
+              <Eye size={14} className="text-emerald-600 dark:text-emerald-400" />
+              <span>{(post.viewCount ?? 0).toLocaleString()} বার দেখা হয়েছে</span>
+            </span>
           </div>
 
           <h1 className="font-editorial text-[26px] sm:text-[34px] md:text-[40px] font-bold text-slate-950 dark:text-white tracking-normal text-balance leading-[1.36]">

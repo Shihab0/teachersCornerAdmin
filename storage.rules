@@ -1,10 +1,28 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    function isVerifiedAdmin() {
+      return request.auth != null
+        && 'email' in request.auth.token
+        && request.auth.token.email is string
+        && 'email_verified' in request.auth.token
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email.lower() in [
+            "ataharshihab1@gmail.com",
+            "atahershihab151@gmail.com",
+            "teacherscorner01@gmail.com",
+            "dipu.tc@gmail.com",
+            "shimanto.tc@gmail.com"
+          ] || request.auth.token.email.matches(".*@teacherscorner\\.com$")
+        );
+    }
+
     match /teachers/{teacherId}/{fileName} {
-      allow read: if true;
-      allow write: if request.resource.size < 5 * 1024 * 1024
-                   && request.resource.contentType.matches('image/.*');
+      allow read: if isVerifiedAdmin();
+      allow write: if isVerifiedAdmin()
+                   && request.resource.size < 5 * 1024 * 1024
+                   && request.resource.contentType.matches('image/(jpeg|jpg|png|webp)');
     }
     match /{allPaths=**} {
       allow read, write: if false;

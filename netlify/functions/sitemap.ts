@@ -96,13 +96,34 @@ async function fetchPublishedBlogEntries(
   }));
 }
 
+function resolveSafeBaseUrl(
+  forwardedProto: string | null,
+  forwardedHost: string | null,
+  fallbackOrigin: string
+): string {
+  const rawProto = (forwardedProto || "https").split(",")[0].trim().toLowerCase();
+  const safeProto = rawProto === "http" || rawProto === "https" ? rawProto : "https";
+  const rawHost = (forwardedHost || "").split(",")[0].trim();
+
+  if (
+    rawHost &&
+    rawHost.length <= 253 &&
+    /^[a-zA-Z0-9.-]+(:\d{1,5})?$/.test(rawHost) &&
+    !rawHost.includes("..")
+  ) {
+    return `${safeProto}://${rawHost}`;
+  }
+
+  return fallbackOrigin;
+}
+
 export default async (req: Request): Promise<Response> => {
   const url = new URL(req.url);
-  const forwardedHost = req.headers.get("x-forwarded-host");
-  const forwardedProto = req.headers.get("x-forwarded-proto") || "https";
-  const baseUrl = forwardedHost
-    ? `${forwardedProto}://${forwardedHost}`
-    : url.origin;
+  const baseUrl = resolveSafeBaseUrl(
+    req.headers.get("x-forwarded-proto"),
+    req.headers.get("x-forwarded-host") || req.headers.get("host"),
+    url.origin
+  );
 
   const today = new Date().toISOString().split("T")[0];
 
@@ -137,6 +158,7 @@ ${routes
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
       "Cache-Control": "public, max-age=1800",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 };

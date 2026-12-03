@@ -19,6 +19,7 @@ import {
   Phone,
   Menu,
   X,
+  BookOpen,
 } from "lucide-react";
 import { User as FirebaseUser } from "firebase/auth";
 import { collection, addDoc, doc, updateDoc } from "firebase/firestore";
@@ -189,7 +190,7 @@ export const Login = ({
 
   const previewTeachers = usePublicTeachers();
   const { stats: areaStats } = useAreaStats();
-  const { posts: publishedPosts } = useBlogPosts(false);
+  const { posts: publishedPosts, recordBlogView } = useBlogPosts(false);
 
   React.useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -623,6 +624,7 @@ export const Login = ({
             onBackHome={() => navigateTo("/")}
             onOpenBlogIndex={() => navigateTo("/blog")}
             onOpenPost={(slug) => navigateTo(`/blog/${slug}`)}
+            onRecordView={recordBlogView}
             onRequestTutor={() => setShowGuardianModal(true)}
             onJoinTeacher={() => {
               setEditingTeacher(null);
@@ -698,6 +700,15 @@ export const Login = ({
                 >
                   <Search className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>সিভি স্ট্যাটাস ও আপডেট</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigateTo("/blog")}
+                  className="w-full sm:w-auto px-5 py-3.5 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-emerald-500/60 hover:text-emerald-700 dark:hover:text-emerald-400 rounded-xl font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <BookOpen className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <span>টিউশন গাইড</span>
                 </button>
               </div>
 

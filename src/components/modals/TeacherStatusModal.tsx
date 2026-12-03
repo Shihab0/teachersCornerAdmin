@@ -21,7 +21,7 @@ import {
   ArrowLeft,
   Check,
 } from "lucide-react";
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { collection, query, where, getDocs, limit } from "firebase/firestore";
 import { db, appId } from "../../lib/firebase";
 import { toast } from "sonner";
 import { normalizePhoneVariations } from "../../lib/utils";
@@ -170,7 +170,8 @@ export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
       const variations = normalizePhoneVariations(rawPhone);
       const q = query(
         collection(db, "artifacts", appId, "public", "data", "tc_teacher_public_status"),
-        where("phone", "in", variations)
+        where("phone", "in", variations),
+        limit(5)
       );
 
       const querySnapshot = await getDocs(q);
@@ -188,7 +189,8 @@ export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
           const qApproved = query(
             collection(db, "artifacts", appId, "public", "data", "tc_teachers"),
             where("phone", "in", variations),
-            where("status", "==", "Approved")
+            where("status", "==", "Approved"),
+            limit(5)
           );
           const approvedSnap = await getDocs(qApproved);
           approvedSnap.forEach((docSnap) => {

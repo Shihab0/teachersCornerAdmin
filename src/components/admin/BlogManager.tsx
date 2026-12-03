@@ -121,6 +121,7 @@ export const BlogManager: React.FC = () => {
       total: source.length,
       published: source.filter((p) => p.status === "Published").length,
       draft: source.filter((p) => p.status === "Draft").length,
+      totalViews: source.reduce((sum, p) => sum + (p.viewCount || 0), 0),
     };
   }, [firestorePosts, firestoreCount]);
 
@@ -846,7 +847,10 @@ export const BlogManager: React.FC = () => {
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
             মোট {counts.total}টি পোস্ট · {counts.published}টি প্রকাশিত ·{" "}
-            {counts.draft}টি ড্রাফট
+            {counts.draft}টি ড্রাফট ·{" "}
+            <span className="font-semibold text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">
+              মোট {counts.totalViews.toLocaleString()} ভিউ
+            </span>
           </p>
         </div>
 
@@ -963,6 +967,11 @@ export const BlogManager: React.FC = () => {
                     <span>·</span>
                     <span className="font-mono tabular-nums">
                       {formatBengaliDate(post.updatedAt || post.createdAt)}
+                    </span>
+                    <span>·</span>
+                    <span className="inline-flex items-center gap-1 font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-300">
+                      <Eye size={12} className="text-emerald-600 dark:text-emerald-400" />
+                      {(post.viewCount ?? 0).toLocaleString()} ভিউ
                     </span>
                     {post.isStarter && (
                       <>

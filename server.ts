@@ -6,16 +6,27 @@ import dotenv from "dotenv";
 dotenv.config();
 
 const ALLOWED_SMS_HOSTS = new Set(["bulksmsbd.net", "www.bulksmsbd.net"]);
-const DEFAULT_SMS_API_URL = "http://bulksmsbd.net/api/smsapi";
+const DEFAULT_SMS_API_URL = "https://bulksmsbd.net/api/smsapi";
+const FALLBACK_PUBLIC_ORIGIN = "https://tcorner.netlify.app";
+
+const IP_WINDOW_MS = 15 * 60 * 1000;
+const MAX_OTP_PER_IP_WINDOW = 15;
+const PHONE_COOLDOWN_MS = 60 * 1000;
+const PHONE_DAILY_WINDOW_MS = 24 * 60 * 60 * 1000;
+const MAX_OTP_PER_PHONE_DAY = 5;
+
+const ipHits = new Map<string, number[]>();
+const phoneHistory = new Map<string, { lastSentAt: number; timestamps: number[] }>();
 
 function resolveSafeSmsUrl(rawUrl?: string): URL {
   if (rawUrl) {
     try {
       const parsed = new URL(rawUrl.trim());
       if (
-        (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+        (parsed.protocol === "https:" || parsed.protocol === "http:") &&
         ALLOWED_SMS_HOSTS.has(parsed.hostname.toLowerCase())
       ) {
+        parsed.protocol = "https:";
         return parsed;
       }
     } catch {
@@ -25,11 +36,95 @@ function resolveSafeSmsUrl(rawUrl?: string): URL {
   return new URL(DEFAULT_SMS_API_URL);
 }
 
+function resolveSafeBaseUrl(
+  protoHeader: unknown,
+  hostHeader: unknown,
+  fallbackProto = "https"
+): string {
+  const rawProto =
+    typeof protoHeader === "string"
+      ? protoHeader.split(",")[0].trim().toLowerCase()
+      : fallbackProto;
+  const safeProto = rawProto === "http" || rawProto === "https" ? rawProto : "https";
+
+  const rawHost =
+    typeof hostHeader === "string" ? hostHeader.split(",")[0].trim() : "";
+
+  if (
+    rawHost &&
+    rawHost.length <= 253 &&
+    /^[a-zA-Z0-9.-]+(:\d{1,5})?$/.test(rawHost) &&
+    !rawHost.includes("..")
+  ) {
+    return `${safeProto}://${rawHost}`;
+  }
+
+  const configuredUrl = (process.env.APP_URL || "").trim();
+  if (configuredUrl) {
+    try {
+      const parsed = new URL(configuredUrl);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return parsed.origin;
+      }
+    } catch {
+      // Fall through to default origin
+    }
+  }
+
+  return FALLBACK_PUBLIC_ORIGIN;
+}
+
+function getClientIp(req: express.Request): string {
+  const forwarded = req.headers["x-forwarded-for"];
+  if (typeof forwarded === "string" && forwarded.trim()) {
+    return forwarded.split(",")[0].trim().slice(0, 64);
+  }
+  return (req.ip || req.socket.remoteAddress || "unknown").slice(0, 64);
+}
+
+function checkOtpRateLimit(ip: string, phone: string): string | null {
+  const now = Date.now();
+
+  const recentIp = (ipHits.get(ip) || []).filter((ts) => now - ts < IP_WINDOW_MS);
+  if (recentIp.length >= MAX_OTP_PER_IP_WINDOW) {
+    return "অনেকবার চেষ্টা করা হয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।";
+  }
+
+  const phoneState = phoneHistory.get(phone);
+  if (phoneState) {
+    if (now - phoneState.lastSentAt < PHONE_COOLDOWN_MS) {
+      const waitSec = Math.ceil((PHONE_COOLDOWN_MS - (now - phoneState.lastSentAt)) / 1000);
+      return `অনুগ্রহ করে ${waitSec} সেকেন্ড অপেক্ষা করে আবার চেষ্টা করুন।`;
+    }
+    const recentPhone = phoneState.timestamps.filter((ts) => now - ts < PHONE_DAILY_WINDOW_MS);
+    if (recentPhone.length >= MAX_OTP_PER_PHONE_DAY) {
+      return "এই নম্বরে আজকের সর্বোচ্চ ওটিপি লিমিট শেষ হয়েছে।";
+    }
+    phoneHistory.set(phone, {
+      lastSentAt: now,
+      timestamps: [...recentPhone, now],
+    });
+  } else {
+    phoneHistory.set(phone, { lastSentAt: now, timestamps: [now] });
+  }
+
+  ipHits.set(ip, [...recentIp, now]);
+  return null;
+}
+
 async function startServer() {
   const app = express();
   const PORT = 3000;
 
-  app.use(express.json());
+  app.disable("x-powered-by");
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    next();
+  });
+
+  app.use(express.json({ limit: "16kb" }));
 
   // BulkSMSBD OTP Dispatch Endpoint
   app.post("/api/otp/send", async (req, res) => {
@@ -59,6 +154,12 @@ async function startServer() {
         return;
       }
 
+      const rateError = checkOtpRateLimit(getClientIp(req), localPhone);
+      if (rateError) {
+        res.status(429).json({ error: rateError });
+        return;
+      }
+
       const apiKey = (process.env.SMS_API_KEY || "").trim();
       const senderId = (process.env.SMS_SENDER_ID || "").trim();
 
@@ -85,7 +186,10 @@ async function startServer() {
       url.searchParams.set("senderid", senderId);
       url.searchParams.set("message", smsMessage);
 
-      const gatewayRes = await fetch(url.toString(), { method: "GET" });
+      const gatewayRes = await fetch(url.toString(), {
+        method: "GET",
+        signal: AbortSignal.timeout(8000),
+      });
       const gatewayText = await gatewayRes.text();
 
       let gatewayCode = 0;
@@ -132,9 +236,11 @@ async function startServer() {
   });
 
   app.get("/sitemap.xml", async (req, res) => {
-    const proto = (req.headers["x-forwarded-proto"] as string) || req.protocol || "https";
-    const host = (req.headers["x-forwarded-host"] as string) || req.headers.host || "localhost:3000";
-    const baseUrl = `${proto}://${host}`;
+    const baseUrl = resolveSafeBaseUrl(
+      req.headers["x-forwarded-proto"],
+      req.headers["x-forwarded-host"] || req.headers.host,
+      req.protocol || "https"
+    );
     const today = new Date().toISOString().split("T")[0];
 
     const fallbackSlugs = [
@@ -219,7 +325,12 @@ async function startServer() {
     ];
 
     const escapeXml = (val: string) =>
-      val.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      val
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&apos;");
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
