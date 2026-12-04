@@ -6,6 +6,12 @@
   included_files = ["dist/index.html"]
 
 [[redirects]]
+  from = "https://tcorner.netlify.app/*"
+  to = "https://teacherscornerbd.com/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/api/otp/send"
   to = "/.netlify/functions/send-otp"
   status = 200

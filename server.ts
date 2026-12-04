@@ -7,7 +7,7 @@ dotenv.config();
 
 const ALLOWED_SMS_HOSTS = new Set(["bulksmsbd.net", "www.bulksmsbd.net"]);
 const DEFAULT_SMS_API_URL = "https://bulksmsbd.net/api/smsapi";
-const FALLBACK_PUBLIC_ORIGIN = "https://tcorner.netlify.app";
+const FALLBACK_PUBLIC_ORIGIN = "https://teacherscornerbd.com";
 
 const IP_WINDOW_MS = 15 * 60 * 1000;
 const MAX_OTP_PER_IP_WINDOW = 15;

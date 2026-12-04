@@ -5,7 +5,7 @@ import {defineConfig, loadEnv, Plugin} from 'vite';
 
 const ALLOWED_SMS_HOSTS = new Set(['bulksmsbd.net', 'www.bulksmsbd.net']);
 const DEFAULT_SMS_API_URL = 'https://bulksmsbd.net/api/smsapi';
-const FALLBACK_PUBLIC_ORIGIN = 'https://tcorner.netlify.app';
+const FALLBACK_PUBLIC_ORIGIN = 'https://teacherscornerbd.com';
 
 const MAX_BODY_BYTES = 16 * 1024;
 const IP_WINDOW_MS = 15 * 60 * 1000;

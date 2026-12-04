@@ -816,7 +816,7 @@ export const BlogManager: React.FC = () => {
                   </p>
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 space-y-1">
                     <p className="text-[11px] text-emerald-700 dark:text-emerald-400 truncate font-mono">
-                      tcorner.netlify.app/blog/{form.slug || "post-slug"}
+                      teacherscornerbd.com/blog/{form.slug || "post-slug"}
                     </p>
                     <p className="text-sm font-bold text-blue-700 dark:text-blue-400 line-clamp-1">
                       {seoTitleDisplay}

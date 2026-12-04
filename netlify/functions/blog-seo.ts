@@ -4,7 +4,7 @@ import path from "node:path";
 const FIRESTORE_RUN_QUERY_URL =
   "https://firestore.googleapis.com/v1/projects/gen-lang-client-0924275377/databases/ai-studio-d3bf5a45-c218-48bb-b98d-e0fe74d9b20b/documents/artifacts/tc-admin-panel/public/data:runQuery";
 
-const FALLBACK_ORIGIN = "https://tcorner.netlify.app";
+const FALLBACK_ORIGIN = "https://teacherscornerbd.com";
 
 interface FirestoreRestValue {
   stringValue?: string;

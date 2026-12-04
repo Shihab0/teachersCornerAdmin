@@ -3,4 +3,4 @@ Allow: /
 Disallow: /api/
 Disallow: /.netlify/
 
-Sitemap: https://tcorner.netlify.app/sitemap.xml
+Sitemap: https://teacherscornerbd.com/sitemap.xml
