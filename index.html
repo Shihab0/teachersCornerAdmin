@@ -17,7 +17,7 @@
 
     <!-- OpenGraph Social Share Tags -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Teacher's Corner" />
+    <meta property="og:site_name" content="teacherscorner" />
     <meta property="og:locale" content="bn_BD" />
     <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:title" content="Teacher's Corner – Kishoreganj Home Tuition &amp; Tutors" />
@@ -36,6 +36,17 @@
       content="Find verified home tutors in Kishoreganj for Class 1–12, HSC &amp; admission. Request a tutor or apply as a teacher with Teacher's Corner Kishoreganj."
     />
     <meta name="twitter:image" id="twitter-image-meta" content="https://tcorner.netlify.app/og-banner.jpg" />
+
+    <!-- Schema.org Structured Data: WebSite (Google Site Name) -->
+    <script type="application/ld+json" id="tc-website-schema">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "teacherscorner",
+        "alternateName": ["Teacher's Corner", "Teacher's Corner Kishoreganj"],
+        "url": "https://tcorner.netlify.app/"
+      }
+    </script>
 
     <!-- Schema.org Structured Data: LocalBusiness / EducationalOrganization & FAQPage -->
     <script type="application/ld+json" id="tc-schema-org">
@@ -144,10 +155,9 @@
     <!-- PWA Meta Tags -->
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#059669" />
-    <link
-      rel="apple-touch-icon"
-      href="https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/graduation-cap.svg"
-    />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
     <!-- Fast Font Preconnect & Non-Blocking Stylesheet -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
