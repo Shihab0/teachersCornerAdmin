@@ -2,6 +2,9 @@
   command = "npm run build"
   publish = "dist"
 
+[functions."blog-seo"]
+  included_files = ["dist/index.html"]
+
 [[redirects]]
   from = "/api/otp/send"
   to = "/.netlify/functions/send-otp"
@@ -11,6 +14,18 @@
 [[redirects]]
   from = "/sitemap.xml"
   to = "/.netlify/functions/sitemap"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/blog"
+  to = "/.netlify/functions/blog-seo"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/blog/*"
+  to = "/.netlify/functions/blog-seo"
   status = 200
   force = true
 

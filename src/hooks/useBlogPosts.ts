@@ -151,7 +151,29 @@ async function fetchPublishedBlogBySlugViaRest(slug: string): Promise<BlogPost |
   return null;
 }
 
+function readPreloadedSlugPost(slug: string | null): BlogPost | null {
+  if (!slug || typeof window === "undefined") return null;
+  try {
+    const preloaded = (window as unknown as { __TC_PRELOADED_BLOG_POST__?: BlogPost })
+      .__TC_PRELOADED_BLOG_POST__;
+    if (
+      preloaded &&
+      preloaded.id &&
+      preloaded.slug &&
+      preloaded.content &&
+      preloaded.slug.toLowerCase() === slug.trim().toLowerCase()
+    ) {
+      return preloaded;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function readCachedSlugPost(slug: string | null): BlogPost | null {
+  const preloaded = readPreloadedSlugPost(slug);
+  if (preloaded) return preloaded;
   if (!slug) return null;
   try {
     const raw = window.localStorage.getItem(`${SLUG_CACHE_PREFIX}${slug.toLowerCase()}`);

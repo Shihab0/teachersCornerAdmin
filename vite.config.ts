@@ -312,7 +312,7 @@ function bulkSmsOtpPlugin(env: Record<string, string>): Plugin {
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          signal: AbortSignal.timeout(2000),
+          signal: AbortSignal.timeout(6000),
           body: JSON.stringify({
             structuredQuery: {
               from: [{ collectionId: 'tc_blog_posts' }],

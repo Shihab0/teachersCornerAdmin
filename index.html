@@ -127,8 +127,12 @@
           var twImage = document.getElementById("twitter-image-meta");
           if (canonical) canonical.setAttribute("href", canonicalUrl);
           if (ogUrl) ogUrl.setAttribute("content", canonicalUrl);
-          if (ogImage) ogImage.setAttribute("content", ogImg);
-          if (twImage) twImage.setAttribute("content", ogImg);
+          if (ogImage && ogImage.getAttribute("content") === "https://tcorner.netlify.app/og-banner.jpg") {
+            ogImage.setAttribute("content", ogImg);
+          }
+          if (twImage && twImage.getAttribute("content") === "https://tcorner.netlify.app/og-banner.jpg") {
+            twImage.setAttribute("content", ogImg);
+          }
         } catch (e) {}
       })();
     </script>
@@ -231,6 +235,7 @@
         <p>কিশোরগঞ্জের বিশ্বস্ত হোম টিউশন মিডিয়া। প্রথম থেকে দ্বাদশ শ্রেণি (বাংলা ও ইংরেজি মাধ্যম), এসএসসি, এইচএসসি বিজ্ঞান ও বাণিজ্য এবং ভর্তি পরীক্ষার জন্য যাচাইকৃত গৃহশিক্ষক খুঁজুন।</p>
         <h2>Kishoreganj Tuition Service Areas</h2>
         <p>Khorompotti (খরমপট্টি), Gaital (গাইটাল), Nagua (নগুয়া), Botrish (বত্রিশ), Alor Mela (আলোর মেলা), Station Road (স্টেশন রোড), Ukilpara (উকিলপাড়া), Boyla (বয়লা), Harua (হারুয়া), Sholakia (শোলাকিয়া), Gurudayal Govt College &amp; Kishoreganj Medical area.</p>
+        <p><a href="/blog">টিউশন গাইড ও ব্লগ পড়ুন</a> · <a href="/about">আমাদের সম্পর্কে</a> · <a href="/contact">যোগাযোগ</a></p>
         <p>যোগাযোগ: +8801611536951</p>
       </main>
     </noscript>

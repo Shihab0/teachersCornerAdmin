@@ -23,7 +23,7 @@ async function fetchPublishedBlogEntries(
     const res = await fetch(FIRESTORE_RUN_QUERY_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(2000),
+      signal: AbortSignal.timeout(6000),
       body: JSON.stringify({
         structuredQuery: {
           from: [{ collectionId: "tc_blog_posts" }],
