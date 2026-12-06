@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { motion } from "motion/react";
 import { GraduationCap, Star, ShieldCheck, ArrowRight } from "lucide-react";
 import { Teacher } from "../../types";
 import { resolveTeacherGender } from "../../lib/utils";
@@ -6,9 +7,10 @@ import { FemaleAvatarPlaceholder, MaleAvatarPlaceholder } from "../ui/AvatarPlac
 
 interface TeacherPreviewCardProps {
   teacher: Teacher;
+  index: number;
 }
 
-const TeacherPreviewCard: React.FC<TeacherPreviewCardProps> = ({ teacher }) => {
+const TeacherPreviewCard: React.FC<TeacherPreviewCardProps> = ({ teacher, index }) => {
   const gender = resolveTeacherGender(teacher);
   const isFemale = gender === "Female";
   const displayRating = teacher.rating ? Number(teacher.rating).toFixed(1) : "5.0";
@@ -16,7 +18,14 @@ const TeacherPreviewCard: React.FC<TeacherPreviewCardProps> = ({ teacher }) => {
   const collegeName = teacher.collegeName || "কিশোরগঞ্জ";
 
   return (
-    <article className="bg-white dark:bg-slate-900/90 rounded-2xl p-5 border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500/40 dark:hover:border-emerald-500/40 transition-colors duration-200 flex flex-col justify-between gap-4">
+    <motion.article
+      initial={{ opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: 0.28, delay: Math.min(index * 0.04, 0.24), ease: [0.16, 1, 0.3, 1] }}
+      whileHover={{ y: -3 }}
+      className="bg-white dark:bg-slate-900/90 rounded-2xl p-5 border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500/50 dark:hover:border-emerald-500/50 transition-colors duration-200 flex flex-col justify-between gap-4"
+    >
       <div className="flex items-start gap-3.5">
         <div className="w-12 h-12 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0 bg-slate-50 dark:bg-slate-800 flex items-center justify-center">
           {isFemale ? (
@@ -53,7 +62,6 @@ const TeacherPreviewCard: React.FC<TeacherPreviewCardProps> = ({ teacher }) => {
         </div>
       </div>
 
-      {/* Zero-Pill Metadata Footer */}
       <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
         <span className="truncate font-medium">
           {honoursSubject ? honoursSubject : "সাধারণ বিষয়সমূহ"}
@@ -65,7 +73,7 @@ const TeacherPreviewCard: React.FC<TeacherPreviewCardProps> = ({ teacher }) => {
           {displayRating}
         </span>
       </div>
-    </article>
+    </motion.article>
   );
 };
 
@@ -117,94 +125,114 @@ export const TeacherPreviewList: React.FC<TeacherPreviewListProps> = ({
   return (
     <section
       id="tutors"
-      className="py-16 md:py-24 px-4 sm:px-6 bg-slate-50/70 dark:bg-slate-900/30 border-y border-slate-200/70 dark:border-slate-800/70 transition-colors"
+      className="py-14 md:py-20 px-4 sm:px-6 bg-slate-50/70 dark:bg-slate-900/30 border-y border-slate-200/70 dark:border-slate-800/70 transition-colors"
     >
       <div className="max-w-7xl mx-auto">
-        {/* Editorial Section Header + Segmented Controls */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-8">
           <div className="max-w-xl">
-            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide mb-2">
-              সেরা টিউটর পুল · যাচাইকৃত প্রোফাইল
+            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide mb-1.5">
+              সেরা টিউটর পুল
             </p>
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
-              আমাদের যাচাইকৃত শিক্ষকবৃন্দ
+              যাচাইকৃত শিক্ষকবৃন্দ
             </h2>
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-2">
-              কিশোরগঞ্জের বিভিন্ন কলেজ ও বিশ্ববিদ্যালয়ের অভিজ্ঞ ও যাচাইকৃত গৃহশিক্ষকদের সাম্প্রতিক তালিকা।
-            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Gender Filter Tabs */}
+          <div className="flex flex-wrap items-center gap-2.5">
             <div
               className="inline-flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-800/90 rounded-xl"
               role="group"
               aria-label="শিক্ষক ফিল্টার"
             >
               {[
-                { id: "all" as FilterKey, label: "সকল শিক্ষক" },
-                { id: "male" as FilterKey, label: "পুরুষ শিক্ষক" },
-                { id: "female" as FilterKey, label: "মহিলা শিক্ষক" },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setGenderFilter(tab.id)}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    genderFilter === tab.id
-                      ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
-                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+                { id: "all" as FilterKey, label: "সকল" },
+                { id: "male" as FilterKey, label: "পুরুষ" },
+                { id: "female" as FilterKey, label: "মহিলা" },
+              ].map((tab) => {
+                const isActive = genderFilter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setGenderFilter(tab.id)}
+                    className={`relative px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      isActive
+                        ? "text-slate-900 dark:text-white"
+                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="teacher-gender-tab"
+                        transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 bg-white dark:bg-slate-900 rounded-lg shadow-xs"
+                      />
+                    )}
+                    <span className="relative z-10">{tab.label}</span>
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Subject Filter Tabs (only if subjects exist) */}
             {availableSubjects.length > 0 && (
               <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-800/90 rounded-xl">
                 <button
                   type="button"
                   onClick={() => setSubjectFilter("all")}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`relative px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     subjectFilter === "all"
-                      ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
+                      ? "text-slate-900 dark:text-white"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                   }`}
                 >
-                  সব বিষয়
+                  {subjectFilter === "all" && (
+                    <motion.span
+                      layoutId="teacher-subject-tab"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 bg-white dark:bg-slate-900 rounded-lg shadow-xs"
+                    />
+                  )}
+                  <span className="relative z-10">সব বিষয়</span>
                 </button>
-                {availableSubjects.map((subj) => (
-                  <button
-                    key={subj}
-                    type="button"
-                    onClick={() => setSubjectFilter(subj)}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 max-w-[140px] truncate cursor-pointer ${
-                      subjectFilter === subj
-                        ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
-                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                    }`}
-                  >
-                    {subj}
-                  </button>
-                ))}
+                {availableSubjects.map((subj) => {
+                  const isActive = subjectFilter === subj;
+                  return (
+                    <button
+                      key={subj}
+                      type="button"
+                      onClick={() => setSubjectFilter(subj)}
+                      className={`relative px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 max-w-[140px] truncate cursor-pointer ${
+                        isActive
+                          ? "text-slate-900 dark:text-white"
+                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="teacher-subject-tab"
+                          transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 bg-white dark:bg-slate-900 rounded-lg shadow-xs"
+                        />
+                      )}
+                      <span className="relative z-10 truncate">{subj}</span>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
         </div>
 
-        {/* Teacher Grid or Empty Filter State */}
         {filteredTeachers.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-            {filteredTeachers.map((teacher) => (
-              <TeacherPreviewCard key={teacher.id} teacher={teacher} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {filteredTeachers.map((teacher, idx) => (
+              <TeacherPreviewCard key={teacher.id} teacher={teacher} index={idx} />
             ))}
           </div>
         ) : (
           <div className="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-3">
             <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-              নির্বাচিত ফিল্টারে এই মুহূর্তে কোনো শিক্ষক তালিকাভুক্ত নেই।
+              নির্বাচিত ফিল্টারে কোনো শিক্ষক পাওয়া যায়নি।
             </p>
             <button
               type="button"
@@ -219,19 +247,18 @@ export const TeacherPreviewList: React.FC<TeacherPreviewListProps> = ({
           </div>
         )}
 
-        {/* Contextual Action Link */}
         {onRequestTutor && (
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-slate-200/80 dark:border-slate-800">
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-              আপনার এলাকার ও ক্লাসের উপযোগী নির্দিষ্ট বিষয়ের শিক্ষক পেতে সরাসরি রিকোয়েস্ট করতে পারেন।
-            </p>
+          <div className="mt-7 flex justify-end">
             <button
               type="button"
               onClick={onRequestTutor}
-              className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer group"
             >
-              <span>আপনার পছন্দের টিউটর খুঁজুন</span>
-              <ArrowRight size={15} />
+              <span>পছন্দের টিউটর রিকোয়েস্ট করুন</span>
+              <ArrowRight
+                size={15}
+                className="group-hover:translate-x-0.5 transition-transform"
+              />
             </button>
           </div>
         )}

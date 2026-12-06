@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "motion/react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -32,7 +33,12 @@ const BlogPostCard: React.FC<BlogCardProps> = ({ post, onSelect }) => {
   const [imgError, setImgError] = useState(false);
 
   return (
-    <article
+    <motion.article
+      initial={{ opacity: 0, y: 12 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+      whileHover={{ y: -3 }}
       onClick={() => onSelect(post.slug)}
       className="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 overflow-hidden flex flex-col justify-between hover:border-emerald-500/40 dark:hover:border-emerald-500/40 transition-colors cursor-pointer"
     >
@@ -89,7 +95,7 @@ const BlogPostCard: React.FC<BlogCardProps> = ({ post, onSelect }) => {
           <ArrowRight size={13} />
         </span>
       </div>
-    </article>
+    </motion.article>
   );
 };
 

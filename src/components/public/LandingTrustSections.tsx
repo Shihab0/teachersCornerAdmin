@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   CheckCircle2,
   ChevronDown,
@@ -7,7 +8,9 @@ import {
   Quote,
   BookOpen,
   ArrowRight,
-  GraduationCap,
+  Send,
+  UserCheck,
+  Sparkles,
 } from "lucide-react";
 import { Deal } from "../../types";
 import { TuitionUpdatePost } from "../stats/TuitionUpdatePost";
@@ -21,52 +24,58 @@ export const WhyChooseUsBento: React.FC<{ onRequestTutor: () => void }> = ({
   return (
     <section
       id="why-us"
-      className="py-16 md:py-24 px-4 sm:px-6 bg-white dark:bg-[#020617] transition-colors"
+      className="py-14 md:py-20 px-4 sm:px-6 bg-white dark:bg-[#020617] transition-colors"
     >
       <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide mb-2">
-              কেন আমাদের পছন্দ করবেন
-            </p>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
-              সঠিক শিক্ষক বাছাইয়ে পরিচ্ছন্ন ও যাচাইকৃত মাধ্যম
-            </h2>
-          </div>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-md">
-            আমরা শুধু টিউটর খুঁজে দেই না—শিক্ষার্থীর শ্রেণি, বিষয় এবং এলাকার সাথে সামঞ্জস্য রেখে যাচাইকৃত শিক্ষক নিশ্চিত করি।
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+          className="max-w-2xl mb-8 sm:mb-10"
+        >
+          <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide mb-1.5">
+            কেন টিচার্স কর্নার
           </p>
-        </div>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
+            যাচাইকৃত শিক্ষক ও সহজ ম্যাচিং
+          </h2>
+        </motion.div>
 
-        {/* Asymmetric Bento Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          {/* 01. Marquee Wide Card */}
-          <div className="lg:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 overflow-hidden grid grid-cols-1 md:grid-cols-2">
-            <div className="p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+          {/* 01. Verified Teacher Profiles */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            className="lg:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 overflow-hidden grid grid-cols-1 md:grid-cols-2"
+          >
+            <div className="p-6 sm:p-7 flex flex-col justify-between gap-5">
               <div>
                 <p className="text-xs font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400 mb-2">
-                  01. যাচাইকৃত শিক্ষক প্রোফাইল
+                  01. যাচাইকৃত প্রোফাইল
                 </p>
-                <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-snug mb-3">
-                  প্রতিটি শিক্ষকের অ্যাকাডেমিক ও পরিচয় যাচাই
+                <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-snug mb-2">
+                  অ্যাকাডেমিক ও পরিচয় যাচাই
                 </h3>
                 <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  কিশোরগঞ্জের মেডিক্যাল, সরকারি গুরুদয়াল কলেজ ও পাবলিক বিশ্ববিদ্যালয়ের শিক্ষার্থীদের শিক্ষাজীবন ও পরিচয়পত্র যাচাই করেই প্যানেলে অনুমোদন দেওয়া হয়।
+                  মেডিক্যাল, গুরুদয়াল ও বিশ্ববিদ্যালয়ের শিক্ষার্থীদের তথ্য যাচাই করে অনুমোদন দেওয়া হয়।
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
-                <span>এসএসসি · এইচএসসি · অনার্স/মেডিক্যাল তথ্য যাচাই</span>
+              <div className="pt-3.5 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+                <span>এসএসসি · এইচএসসি · অনার্স</span>
                 <ShieldCheck size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
               </div>
             </div>
 
-            <div className="relative min-h-[220px] md:min-h-full bg-slate-200 dark:bg-slate-800">
+            <div className="relative min-h-[200px] md:min-h-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
               {!imgError ? (
                 <img
                   src={studyEnvironmentImg}
                   alt="পাঠ্যবই ও পড়ার রুটিনসহ পড়াশোনার প্রস্তুতি"
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover hover:scale-[1.03] transition-transform duration-500"
                   loading="lazy"
                   decoding="async"
                   referrerPolicy="no-referrer"
@@ -76,98 +85,94 @@ export const WhyChooseUsBento: React.FC<{ onRequestTutor: () => void }> = ({
                 <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-emerald-50 to-slate-100 dark:from-slate-800 dark:to-slate-900">
                   <BookOpen size={28} className="text-emerald-600 mb-2" />
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                    পরিকল্পিত ও যত্নশীল পাঠদান
+                    যত্নশীল পাঠদান
                   </span>
                 </div>
               )}
             </div>
-          </div>
+          </motion.div>
 
           {/* 02. Demo Class Assurance */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-6 sm:p-8 flex flex-col justify-between gap-6">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.3, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+            whileHover={{ y: -2 }}
+            className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-6 sm:p-7 flex flex-col justify-between gap-5"
+          >
             <div>
               <p className="text-xs font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400 mb-2">
-                02. ডেমো ক্লাস সুবিধা
+                02. ডেমো ক্লাস
               </p>
-              <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mb-3">
+              <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mb-2">
                 ক্লাস দেখে চূড়ান্ত সিদ্ধান্ত
               </h3>
               <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                টিউশন শুরুর আগে ১–২টি ট্রায়াল ক্লাসের মাধ্যমে শিক্ষকের পড়ানোর ধরন যাচাই করে নেওয়ার সুযোগ রয়েছে।
+                শুরুর আগে ১–২টি ট্রায়াল ক্লাস দেখে শিক্ষকের মান যাচাইয়ের সুযোগ।
               </p>
             </div>
             <button
               type="button"
               onClick={onRequestTutor}
-              className="inline-flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors cursor-pointer self-start"
+              className="inline-flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors cursor-pointer self-start group"
             >
-              <span>ডেমো ক্লাসের জন্য রিকোয়েস্ট করুন</span>
-              <ArrowRight size={14} />
+              <span>ডেমো ক্লাস রিকোয়েস্ট</span>
+              <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
             </button>
-          </div>
+          </motion.div>
 
-          {/* 03. Local Kishoreganj Matching */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-6 sm:p-8 flex flex-col justify-between gap-4">
-            <div>
-              <p className="text-xs font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400 mb-2">
-                03. এলাকাভিত্তিক দ্রুত ম্যাচিং
-              </p>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
-                কিশোরগঞ্জের প্রতিটি এলাকায় কভারেজ
-              </h3>
-              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                খরমপট্টি, গাইটাল, বত্রিশ, নগুয়া, আলোর মেলা ও স্টেশন রোডসহ কিশোরগঞ্জের সকল এলাকায় কাছাকাছি শিক্ষক পাওয়া যায়।
-              </p>
+          {/* 03. Clean 3-Step Flow */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.3, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+            className="lg:col-span-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 p-5 sm:p-7"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-6">
+              {[
+                {
+                  step: "০১",
+                  icon: Send,
+                  title: "চাহিদা জানান",
+                  note: "শ্রেণি, বিষয় ও এলাকা দিন।",
+                },
+                {
+                  step: "০২",
+                  icon: UserCheck,
+                  title: "শিক্ষক বাছাই",
+                  note: "সেরা প্রোফাইল ম্যাচিং করা হয়।",
+                },
+                {
+                  step: "০৩",
+                  icon: Sparkles,
+                  title: "ডেমো ও শুরু",
+                  note: "ট্রায়াল ক্লাস শেষে নিয়মিত পড়া।",
+                },
+              ].map((item) => (
+                <div key={item.step} className="flex items-start gap-3.5">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-600/10 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <item.icon size={16} />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400">
+                        ধাপ {item.step}
+                      </span>
+                      <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+                      <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                        {item.title}
+                      </h4>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                      {item.note}
+                    </p>
+                  </div>
+                </div>
+              ))}
             </div>
-          </div>
-
-          {/* 04. Direct Self-Service OTP Panel & Tips */}
-          <div className="lg:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 p-6 sm:p-8">
-            <p className="text-xs font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400 mb-2">
-              04. অভিভাবকদের জন্য ৩ ধাপের সহজ প্রক্রিয়া
-            </p>
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mb-5">
-              যেভাবে কয়েক ঘণ্টার মধ্যেই উপযুক্ত শিক্ষক পাবেন
-            </h3>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-4 border-t border-slate-200/80 dark:border-slate-800">
-              <div>
-                <span className="text-xs font-mono tabular-nums font-bold text-slate-400">
-                  ধাপ ০১
-                </span>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-1">
-                  চাহিদা জমা দিন
-                </h4>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                  শ্রেণি, বিষয়, এলাকা ও সুবিধাজনক সময় জানিয়ে সহজ ফরমটি পূরণ করুন।
-                </p>
-              </div>
-
-              <div>
-                <span className="text-xs font-mono tabular-nums font-bold text-slate-400">
-                  ধাপ ০২
-                </span>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-1">
-                  যোগ্য টিউটর নির্বাচন
-                </h4>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                  আমাদের টিম আপনার চাহিদার সাথে মিল রেখে সেরা শিক্ষকদের প্রোফাইল যাচাই করে যোগাযোগ করবে।
-                </p>
-              </div>
-
-              <div>
-                <span className="text-xs font-mono tabular-nums font-bold text-slate-400">
-                  ধাপ ০৩
-                </span>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-1">
-                  ডেমো ক্লাস ও শুরু
-                </h4>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                  সরাসরি শিক্ষকের সাথে কথা বলে ডেমো ক্লাসের পর নিয়মিত পাঠদান শুরু করুন।
-                </p>
-              </div>
-            </div>
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>
@@ -182,30 +187,35 @@ export const SuccessStoriesSection: React.FC<{ deals: Deal[] }> = ({ deals }) =>
   return (
     <section
       id="success"
-      className="py-16 md:py-24 px-4 sm:px-6 bg-white dark:bg-[#020617] transition-colors"
+      className="py-14 md:py-20 px-4 sm:px-6 bg-white dark:bg-[#020617] transition-colors"
     >
       <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-          <div className="max-w-xl">
-            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide mb-2">
-              সাম্প্রতিক সাফল্য · লাইভ টিউশন রেকর্ড
-            </p>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
-              সর্বশেষ সফল টিউশন ম্যাচিং
-            </h2>
-          </div>
-          <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md">
-            আমাদের মাধ্যমে সাম্প্রতিক সময়ে যে টিউশনগুলো সফলভাবে শুরু হয়েছে তার বাস্তব চিত্র।
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+          className="max-w-xl mb-8"
+        >
+          <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide mb-1.5">
+            সাম্প্রতিক সাফল্য
           </p>
-        </div>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
+            সর্বশেষ সফল টিউশন
+          </h2>
+        </motion.div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left: Structured Editorial Success Cards */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {recentDeals.map((deal) => (
-              <div
+            {recentDeals.map((deal, idx) => (
+              <motion.div
                 key={deal.id}
-                className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/70 flex flex-col justify-between gap-4"
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.28, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={{ y: -2 }}
+                className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/70 hover:border-emerald-500/40 transition-colors flex flex-col justify-between gap-3.5"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 mb-2">
@@ -214,7 +224,7 @@ export const SuccessStoriesSection: React.FC<{ deals: Deal[] }> = ({ deals }) =>
                     </span>
                     <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold">
                       <CheckCircle2 size={13} />
-                      সফল ম্যাচিং
+                      সম্পন্ন
                     </span>
                   </div>
 
@@ -222,7 +232,7 @@ export const SuccessStoriesSection: React.FC<{ deals: Deal[] }> = ({ deals }) =>
                     {deal.tutorName}
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 line-clamp-1">
-                    শ্রেণি: {deal.studentClass || "নির্ধারিত"}
+                    {deal.studentClass || "নির্ধারিত"}
                     {deal.subjects ? ` · ${deal.subjects}` : ""}
                   </p>
                 </div>
@@ -238,14 +248,19 @@ export const SuccessStoriesSection: React.FC<{ deals: Deal[] }> = ({ deals }) =>
                     </span>
                   )}
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
 
-          {/* Right: Live Tuition Update Poster Card */}
-          <div className="lg:col-span-5 flex justify-center lg:justify-end">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+            className="lg:col-span-5 flex justify-center lg:justify-end"
+          >
             <TuitionUpdatePost deals={deals} hideDownload={true} />
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>
@@ -255,44 +270,44 @@ export const SuccessStoriesSection: React.FC<{ deals: Deal[] }> = ({ deals }) =>
 const GUARDIAN_TESTIMONIALS = [
   {
     name: "মোঃ কামরুল ইসলাম",
-    role: "অভিভাবক · খরমপট্টি, কিশোরগঞ্জ",
+    role: "অভিভাবক · খরমপট্টি",
     quote:
-      "দশম শ্রেণির গণিত ও পদার্থবিজ্ঞানের জন্য অভিজ্ঞ শিক্ষক খুঁজছিলাম। এখানে আবেদন করার পরদিনই মেডিক্যালের একজন চমৎকার শিক্ষকের ডেমো ক্লাস পাই, এখন ছেলে নিয়মিত ভালো করছে।",
+      "দশম শ্রেণির গণিত ও পদার্থবিজ্ঞানের জন্য আবেদন করার পরদিনই মেডিক্যালের চমৎকার টিউটরের ডেমো ক্লাস পাই।",
   },
   {
     name: "সাবিনা ইয়াসমিন",
-    role: "অভিভাবক · গাইটাল, কিশোরগঞ্জ",
+    role: "অভিভাবক · গাইটাল",
     quote:
-      "মেয়ের পড়াশোনার জন্য নির্ভরযোগ্য মহিলা টিউটর পাওয়া কঠিন ছিল। Teacher's CORNER-এর মাধ্যমে যাচাইকৃত একজন শিক্ষিকা পেয়ে আমরা পুরোপুরি নিশ্চিন্ত।",
+      "মেয়ের পড়াশোনার জন্য যাচাইকৃত মহিলা টিউটর পেয়ে আমরা পুরোপুরি নিশ্চিন্ত হয়েছি।",
   },
   {
     name: "রাফিউজ্জামান তানভীর",
-    role: "টিউটর · সরকারি গুরুদয়াল কলেজ",
+    role: "টিউটর · গুরুদয়াল কলেজ",
     quote:
-      "আগে সিভির কোনো তথ্য আপডেট করতে হলে এডমিনকে কল করতে হতো। এখন মোবাইল নম্বর ও OTP ভেরিফিকেশনের মাধ্যমে নিজেই ড্যাশবোর্ড থেকে তথ্য আপডেট করতে পারি।",
+      "মোবাইল নম্বর ও OTP ভেরিফিকেশনেই ড্যাশবোর্ড থেকে সিভির তথ্য সহজেই আপডেট করতে পারি।",
   },
 ];
 
 const FAQ_ITEMS = [
   {
-    q: "টিউটর পেতে অভিভাবকদের কি কোনো চার্জ বা ফি দিতে হয়?",
-    a: "না, অভিভাবকদের জন্য টিউটর রিকোয়েস্ট করা ও পছন্দের শিক্ষক খুঁজে পাওয়া সম্পূর্ণ ফ্রি। শিক্ষকের মাসিক সম্মানী আলোচনা সাপেক্ষে নির্ধারিত হয়।",
+    q: "অভিভাবকদের কি কোনো ফি দিতে হয়?",
+    a: "না, অভিভাবকদের জন্য টিউটর রিকোয়েস্ট ও খোঁজা সম্পূর্ণ ফ্রি। মাসিক সম্মানী আলোচনা সাপেক্ষে ঠিক হয়।",
   },
   {
-    q: "টিউশন শুরু করার আগে কি ডেমো ক্লাস নেওয়ার সুযোগ আছে?",
-    a: "হ্যাঁ, চূড়ান্ত করার আগে শিক্ষার্থী ও অভিভাবক ১–২টি ডেমো ক্লাস দেখে শিক্ষকের পড়ানোর ধরন যাচাই করে নিতে পারবেন।",
+    q: "ডেমো ক্লাসের সুযোগ আছে কি?",
+    a: "হ্যাঁ, চূড়ান্ত করার আগে ১–২টি ডেমো ক্লাস দেখে শিক্ষকের পড়ানোর ধরন যাচাই করতে পারবেন।",
   },
   {
-    q: "কিশোরগঞ্জের কোন কোন এলাকায় টিউটর সেবা পাওয়া যায়?",
-    a: "কিশোরগঞ্জ সদর (খরমপট্টি, গাইটাল, নগুয়া, বত্রিশ, আলোর মেলা, স্টেশন রোড, উকিলপাড়া) সহ নিকটবর্তী সকল এলাকাতেই আমাদের শিক্ষক পুল সক্রিয় রয়েছে।",
+    q: "কিশোরগঞ্জের কোন এলাকায় সেবা পাওয়া যায়?",
+    a: "খরমপট্টি, গাইটাল, নগুয়া, বত্রিশ, আলোর মেলা, স্টেশন রোড, উকিলপাড়াসহ পুরো কিশোরগঞ্জ সদরে।",
   },
   {
-    q: "শিক্ষক হিসেবে সিভি জমা দেওয়ার পর তথ্য পরিবর্তন করব কীভাবে?",
-    a: "হোম পেজের 'সিভি স্ট্যাটাস ও আপডেট' বাটনে ক্লিক করে আপনার মোবাইল নম্বর দিয়ে সার্চ করুন। এরপর 'Need Update' বাটনে ক্লিক করে OTP যাচাই করে নিলেই ড্যাশবোর্ড থেকে সিভি আপডেট করতে পারবেন।",
+    q: "জমা দেওয়া সিভি আপডেট করব কীভাবে?",
+    a: "'সিভি স্ট্যাটাস ও আপডেট'-এ মোবাইল নম্বর ও OTP দিয়ে নিজেই ড্যাশবোর্ড থেকে তথ্য আপডেট করা যায়।",
   },
   {
-    q: "একবার OTP ভেরিফাই করলে কি প্রতিবার OTP লাগবে?",
-    a: "না। প্রথমবার OTP দিয়ে ভেরিফাই করার পর আপনি একটি ৪-ডিজিটের ড্যাশবোর্ড পিন সেট করতে পারবেন—পরবর্তীতে সেই পিন দিয়েই OTP ছাড়াই লগইন করা যাবে।",
+    q: "প্রতিবার লগইনে কি OTP লাগবে?",
+    a: "না, প্রথমবার ভেরিফাই করে ৪-ডিজিটের পিন সেট করলে পরবর্তীতে পিন দিয়েই প্রবেশ করা যায়।",
   },
 ];
 
@@ -302,33 +317,43 @@ export const TestimonialsAndFaqSection: React.FC = () => {
   return (
     <section
       id="faq"
-      className="py-16 md:py-24 px-4 sm:px-6 bg-white dark:bg-[#020617] transition-colors"
+      className="py-14 md:py-20 px-4 sm:px-6 bg-white dark:bg-[#020617] transition-colors"
     >
-      <div className="max-w-7xl mx-auto space-y-20">
-        {/* Testimonials Grid */}
+      <div className="max-w-7xl mx-auto space-y-16">
         <div>
-          <div className="max-w-xl mb-10">
-            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide mb-2">
-              অভিভাবক ও শিক্ষকদের মতামত
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            className="max-w-xl mb-8"
+          >
+            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide mb-1.5">
+              অভিজ্ঞতা ও মতামত
             </p>
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
-              আমাদের সেবা নিয়ে বাস্তব অভিজ্ঞতা
+              অভিভাবক ও শিক্ষকদের কথা
             </h2>
-          </div>
+          </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {GUARDIAN_TESTIMONIALS.map((item) => (
-              <figure
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+            {GUARDIAN_TESTIMONIALS.map((item, idx) => (
+              <motion.figure
                 key={item.name}
-                className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/70 flex flex-col justify-between gap-6"
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.28, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={{ y: -2 }}
+                className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/70 flex flex-col justify-between gap-5"
               >
-                <div className="space-y-3">
-                  <Quote size={18} className="text-emerald-600 dark:text-emerald-400" />
+                <div className="space-y-2.5">
+                  <Quote size={17} className="text-emerald-600 dark:text-emerald-400" />
                   <blockquote className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
                     “{item.quote}”
                   </blockquote>
                 </div>
-                <figcaption className="pt-4 border-t border-slate-200/80 dark:border-slate-800">
+                <figcaption className="pt-3.5 border-t border-slate-200/80 dark:border-slate-800">
                   <div className="text-sm font-bold text-slate-900 dark:text-white">
                     {item.name}
                   </div>
@@ -336,30 +361,26 @@ export const TestimonialsAndFaqSection: React.FC = () => {
                     {item.role}
                   </div>
                 </figcaption>
-              </figure>
+              </motion.figure>
             ))}
           </div>
         </div>
 
-        {/* Interactive FAQ Accordion */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 pt-10 border-t border-slate-200 dark:border-slate-800">
           <div className="lg:col-span-4">
-            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide mb-2">
-              সাধারণ জিজ্ঞাসা (FAQ)
+            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide mb-1.5">
+              সাধারণ জিজ্ঞাসা
             </p>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
-              সচরাচর জিজ্ঞাসিত প্রশ্ন ও উত্তর
+              সচরাচর জিজ্ঞাসিত প্রশ্ন
             </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mt-3 leading-relaxed">
-              টিউটর নির্বাচন, ডেমো ক্লাস বা সিভি আপডেট সংক্রান্ত সাধারণ প্রশ্নগুলোর উত্তর এখানেই পাবেন।
-            </p>
           </div>
 
           <div className="lg:col-span-8 divide-y divide-slate-200 dark:divide-slate-800 border-y border-slate-200 dark:border-slate-800">
             {FAQ_ITEMS.map((item, idx) => {
               const isOpen = openFaqIndex === idx;
               return (
-                <div key={item.q} className="py-4">
+                <div key={item.q} className="py-3.5">
                   <button
                     type="button"
                     aria-expanded={isOpen}
@@ -376,11 +397,21 @@ export const TestimonialsAndFaqSection: React.FC = () => {
                       }`}
                     />
                   </button>
-                  {isOpen && (
-                    <p className="mt-2.5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed pr-6">
-                      {item.a}
-                    </p>
-                  )}
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                        className="overflow-hidden"
+                      >
+                        <p className="pt-2 pb-1 text-sm text-slate-600 dark:text-slate-400 leading-relaxed pr-6">
+                          {item.a}
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               );
             })}
@@ -392,94 +423,109 @@ export const TestimonialsAndFaqSection: React.FC = () => {
 };
 
 const KISHOREGANJ_AREAS = [
-  { bn: "খরমপট্টি", en: "Khorompotti", note: "সদর ও মূল আবাসিক এলাকা" },
-  { bn: "গাইটাল", en: "Gaital", note: "শিক্ষক পাড়া ও আবাসিক এলাকা" },
-  { bn: "নগুয়া", en: "Nagua", note: "নগুয়া বটতলা ও সংলগ্ন এলাকা" },
-  { bn: "বত্রিশ", en: "Botrish", note: "মণিপুরঘাট ও বত্রিশ রোড" },
-  { bn: "আলোর মেলা", en: "Alor Mela", note: "কলেজ ও স্কুল সংলগ্ন এলাকা" },
-  { bn: "স্টেশন রোড", en: "Station Road", note: "কিশোরগঞ্জ রেলওয়ে স্টেশন" },
-  { bn: "উকিলপাড়া ও চরশোলাকিয়া", en: "Ukilpara & Sholakia", note: "শহরের কেন্দ্রস্থল" },
-  { bn: "মেডিক্যাল ও গুরুদয়াল এলাকা", en: "SSMC & Gurudayal", note: "ক্যাম্পাস সংলগ্ন এলাকা" },
+  { bn: "খরমপট্টি", en: "Khorompotti" },
+  { bn: "গাইটাল", en: "Gaital" },
+  { bn: "নগুয়া", en: "Nagua" },
+  { bn: "বত্রিশ", en: "Botrish" },
+  { bn: "আলোর মেলা", en: "Alor Mela" },
+  { bn: "স্টেশন রোড", en: "Station Road" },
+  { bn: "উকিলপাড়া ও শোলাকিয়া", en: "Ukilpara & Sholakia" },
+  { bn: "মেডিক্যাল ও গুরুদয়াল", en: "SSMC & Gurudayal" },
 ];
 
 const TUITION_PROGRAMS = [
   {
     title: "Class 1–8 · বাংলা ও ইংরেজি মাধ্যম",
-    detail: "সব বিষয়, ইংরেজি গ্রামার, বেসিক গণিত ও নিয়মিত স্কুল পরীক্ষার প্রস্তুতি।",
+    detail: "সব বিষয়, ইংরেজি ও বেসিক গণিত।",
   },
   {
     title: "SSC & HSC · বিজ্ঞান ও বাণিজ্য",
-    detail: "Physics, Chemistry, Higher Math, Biology, Accounting ও Finance-এর বিষয়ভিত্তিক টিউটর।",
+    detail: "Physics, Chemistry, Math, Biology ও Accounting.",
   },
   {
     title: "Admission & Cadet Coaching",
-    detail: "ক্যাডেট কলেজ, মেডিক্যাল ও বিশ্ববিদ্যালয় ভর্তি প্রস্তুতির অভিজ্ঞ মেন্টর।",
+    detail: "ক্যাডেট, মেডিক্যাল ও বিশ্ববিদ্যালয় প্রস্তুতি।",
   },
 ];
 
 export const KishoreganjAreaSeoDirectory: React.FC<{
   onRequestTutor: () => void;
 }> = ({ onRequestTutor }) => {
+  const [showAreas, setShowAreas] = useState(false);
+
   return (
-    <div className="mt-10 pt-10 border-t border-slate-200/80 dark:border-slate-800 space-y-8">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-5 space-y-3">
-          <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide">
-            Kishoreganj Tuition Directory · এলাকা ও বিষয়ভিত্তিক সেবা
-          </p>
-          <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
-            Home Tutor in Kishoreganj — বাংলা ও ইংরেজি মাধ্যম
-          </h3>
-          <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-            কিশোরগঞ্জ শহরের যেকোনো প্রান্তে আপনার সন্তানের শ্রেণি ও বিষয় অনুযায়ী যাচাইকৃত গৃহশিক্ষক পেতে আমাদের টিউশন ডিরেক্টরি থেকে অনুরোধ পাঠাতে পারেন।
-          </p>
-          <button
-            type="button"
-            onClick={onRequestTutor}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors cursor-pointer pt-1"
-          >
-            <span>আপনার এলাকার টিউটর খুঁজুন</span>
-            <ArrowRight size={14} />
-          </button>
-        </div>
-
-        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {KISHOREGANJ_AREAS.map((area) => (
-            <div
-              key={area.en}
-              className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 flex items-center justify-between gap-3"
-            >
-              <div className="min-w-0">
-                <div className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                  {area.bn} · <span className="font-semibold text-slate-500 dark:text-slate-400">{area.en}</span>
-                </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                  {area.note}
-                </div>
-              </div>
-              <MapPin size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Subject & Class Coverage Strip */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-6 border-t border-slate-200/80 dark:border-slate-800">
-        {TUITION_PROGRAMS.map((prog) => (
-          <div
+    <div className="mt-8 pt-7 border-t border-slate-200/80 dark:border-slate-800 space-y-5">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {TUITION_PROGRAMS.map((prog, idx) => (
+          <motion.div
             key={prog.title}
-            className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800"
+            initial={{ opacity: 0, y: 10 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.25, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
+            className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800"
           >
             <h4 className="text-sm font-bold text-slate-900 dark:text-white">
               {prog.title}
             </h4>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
               {prog.detail}
             </p>
-          </div>
+          </motion.div>
         ))}
       </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => setShowAreas((prev) => !prev)}
+          aria-expanded={showAreas}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+        >
+          <span>{showAreas ? "এলাকার তালিকা লুকান" : "কিশোরগঞ্জের সব এলাকা দেখুন"}</span>
+          <ChevronDown
+            size={14}
+            className={`transition-transform duration-200 ${showAreas ? "rotate-180" : ""}`}
+          />
+        </button>
+
+        <button
+          type="button"
+          onClick={onRequestTutor}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors cursor-pointer group"
+        >
+          <span>আপনার এলাকার টিউটর খুঁজুন</span>
+          <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+        </button>
+      </div>
+
+      <AnimatePresence initial={false}>
+        {showAreas && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+              {KISHOREGANJ_AREAS.map((area) => (
+                <div
+                  key={area.en}
+                  className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs"
+                >
+                  <div className="font-bold text-slate-900 dark:text-white truncate">
+                    {area.bn}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    {area.en}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
-

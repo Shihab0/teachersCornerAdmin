@@ -132,6 +132,34 @@
   }
 }
 
+/* Smooth GPU horizontal marquee for area strip */
+@keyframes tc-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-tc-marquee {
+  display: flex;
+  width: max-content;
+  animation: tc-marquee 32s linear infinite;
+  will-change: transform;
+}
+
+.group:hover .animate-tc-marquee,
+.animate-tc-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-tc-marquee {
+    animation: none;
+  }
+}
+
 /* Custom bottom safe area for mobile */
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 20px);
