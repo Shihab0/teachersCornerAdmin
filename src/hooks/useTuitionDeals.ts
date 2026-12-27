@@ -1,12 +1,12 @@
 import { useEffect } from "react";
 import { collection, onSnapshot, query, orderBy, where, limit } from "firebase/firestore";
-import { db, handleFirestoreError, OperationType } from "../lib/firebase";
+import { db, handleFirestoreError, isTransientFirestoreError, OperationType } from "../lib/firebase";
 import { useStore } from "../store/useStore";
 import { COLLECTIONS } from "../constants";
 import { Deal } from "../types";
 
 export const useTuitionDeals = () => {
-  const { isAdmin, activeTab, deals, setDeals, setPublicDeals, setIsLoading } = useStore();
+  const { authLoading, isAdmin, activeTab, deals, setDeals, setPublicDeals, setIsLoading } = useStore();
 
   const exportToCSV = (data?: Deal[]) => {
     const exportData = data || deals;
@@ -152,6 +152,8 @@ export const useTuitionDeals = () => {
   };
 
   useEffect(() => {
+    if (authLoading) return;
+
     const baseRef = collection(db, COLLECTIONS.DEALS);
     
     // Read from the new public collection for the landing page
@@ -179,6 +181,10 @@ export const useTuitionDeals = () => {
       });
       setPublicDeals(data);
     }, (err) => {
+      if (isTransientFirestoreError(err)) {
+        console.warn("Public deals listener waiting for network:", err);
+        return;
+      }
       handleFirestoreError(err, OperationType.LIST, COLLECTIONS.DEALS_PUBLIC);
     });
 
@@ -192,15 +198,19 @@ export const useTuitionDeals = () => {
       setDeals(data);
       setIsLoading(false);
     }, (err) => {
-      handleFirestoreError(err, OperationType.LIST, COLLECTIONS.DEALS);
       setIsLoading(false);
+      if (isTransientFirestoreError(err)) {
+        console.warn("Deals listener waiting for network:", err);
+        return;
+      }
+      handleFirestoreError(err, OperationType.LIST, COLLECTIONS.DEALS);
     });
 
     return () => {
       unsubPublic();
       unsubDeals();
     };
-  }, [isAdmin, activeTab, setDeals, setPublicDeals, setIsLoading]);
+  }, [authLoading, isAdmin, activeTab, setDeals, setPublicDeals, setIsLoading]);
 
   return { exportToCSV, exportToPDF };
 };

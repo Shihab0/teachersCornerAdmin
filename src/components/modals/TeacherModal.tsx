@@ -9,6 +9,8 @@ import { cn } from "../../lib/utils";
 import { HONOURS_SUBJECTS } from "../../constants";
 import { KISHOREGANJ_AREAS } from "../../lib/areaUtils";
 import { sanitizeHttpUrl, sanitizeSafeImageUrl } from "../../lib/urlSafety";
+import { processUploadedImageForFormAndShare } from "../../lib/cvFacebookShare";
+import { TeacherCvSharePanel } from "./TeacherCvSharePanel";
 
 const KISHOREGANJ_INSTITUTIONS = [
   "Gurudayal Govt. College", "Kishoreganj Govt. Boys' High School", 
@@ -20,12 +22,13 @@ const KISHOREGANJ_INSTITUTIONS = [
 const GROUPS = ["Science (বিজ্ঞান)", "Commerce (ব্যবসায় শিক্ষা)", "Arts (মানবিক)"];
 
 interface TeacherModalProps {
-  onAdd: (teacher: Partial<Teacher>) => void;
+  onAdd: (teacher: Partial<Teacher>) => void | Promise<void>;
   title?: string;
   buttonText?: string;
   isOpen?: boolean;
   onClose?: () => void;
   initialData?: Partial<Teacher>;
+  showShareConfirmationOnSubmit?: boolean;
 }
 
 export const TeacherModal: React.FC<TeacherModalProps> = ({ 
@@ -34,11 +37,12 @@ export const TeacherModal: React.FC<TeacherModalProps> = ({
   buttonText: propButtonText,
   isOpen: propIsOpen,
   onClose: propOnClose,
-  initialData
+  initialData,
+  showShareConfirmationOnSubmit = false,
 }) => {
   const { isTeacherModalOpen, setIsTeacherModalOpen } = useStore();
   const isOpen = propIsOpen !== undefined ? propIsOpen : isTeacherModalOpen;
-  const onClose = propOnClose || (() => setIsTeacherModalOpen(false));
+  const rawOnClose = propOnClose || (() => setIsTeacherModalOpen(false));
   
   const [step, setStep] = useState(1);
   const totalSteps = 4;
@@ -80,6 +84,37 @@ export const TeacherModal: React.FC<TeacherModalProps> = ({
   const [customPresentAddress, setCustomPresentAddress] = useState("");
   const [customHonoursSubject, setCustomHonoursSubject] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [profilePhotoFile, setProfilePhotoFile] = useState<File | null>(null);
+  const [idCardPhotoFile, setIdCardPhotoFile] = useState<File | null>(null);
+  const [submittedShareData, setSubmittedShareData] = useState<{
+    teacher: Partial<Teacher>;
+    isUpdate: boolean;
+    profilePhotoFile: File | null;
+    idCardPhotoFile: File | null;
+  } | null>(null);
+
+  const resetFormState = () => {
+    setFormData({
+      name: "", phone: "", gender: "", photoUrl: "", collegeName: "", presentAddress: "", permanentAddress: "",
+      sscYear: "", sscGroup: "", sscGpa: "", hscYear: "", hscGroup: "", hscGpa: "",
+      honoursYear: "", honoursSubject: "", honoursStudyYear: "", honoursGpa: "",
+      experience: "", hasCurrentTuition: false, interestedSubjectsAndClasses: "",
+      isMedical: false, medicalInstitution: "", isPublicUniversity: false,
+      publicUniversityName: "", canTeachHSC: false, hscSubject: "",
+      facebookLink: "", studentIdUrl: "", rating: "5.0"
+    });
+    setProfilePhotoFile(null);
+    setIdCardPhotoFile(null);
+    setCustomCollege("");
+    setCustomPresentAddress("");
+    setCustomHonoursSubject("");
+    setStep(1);
+  };
+
+  const onClose = () => {
+    setSubmittedShareData(null);
+    rawOnClose();
+  };
 
   React.useEffect(() => {
     if (initialData) {
@@ -136,35 +171,18 @@ export const TeacherModal: React.FC<TeacherModalProps> = ({
     if (!file) return;
 
     try {
-      const img = new Image();
-      img.src = URL.createObjectURL(file);
-      await new Promise((resolve) => { img.onload = resolve; });
-
-      const canvas = document.createElement('canvas');
-      const MAX_WIDTH = 600;
-      const MAX_HEIGHT = 600;
-      let width = img.width;
-      let height = img.height;
-
-      if (width > height) {
-        if (width > MAX_WIDTH) {
-          height *= MAX_WIDTH / width;
-          width = MAX_WIDTH;
-        }
+      const shareFilename =
+        field === 'photoUrl' ? 'teacher-profile-photo.jpg' : 'teacher-student-id.jpg';
+      const { dataUrl, shareFile } = await processUploadedImageForFormAndShare(
+        file,
+        shareFilename
+      );
+      setFormData(prev => ({ ...prev, [field]: dataUrl }));
+      if (field === 'photoUrl') {
+        setProfilePhotoFile(shareFile);
       } else {
-        if (height > MAX_HEIGHT) {
-          width *= MAX_HEIGHT / height;
-          height = MAX_HEIGHT;
-        }
+        setIdCardPhotoFile(shareFile);
       }
-
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      ctx?.drawImage(img, 0, 0, width, height);
-
-      const base64String = canvas.toDataURL('image/jpeg', 0.7);
-      setFormData(prev => ({ ...prev, [field]: base64String }));
     } catch (error) {
       console.error("Image processing error:", error);
       toast.error("Failed to process image");
@@ -191,7 +209,7 @@ export const TeacherModal: React.FC<TeacherModalProps> = ({
       const finalPresentAddress = formData.presentAddress === "Others (অন্যান্য)" ? customPresentAddress : formData.presentAddress;
       const finalHonoursSubject = formData.honoursSubject === "Others" ? customHonoursSubject : formData.honoursSubject;
 
-      await onAdd({
+      const submittedPayload: Partial<Teacher> = {
         name: formData.name.trim(),
         phone: formData.phone.trim(),
         gender: formData.gender as "Male" | "Female",
@@ -217,22 +235,29 @@ export const TeacherModal: React.FC<TeacherModalProps> = ({
         studentIdUrl: sanitizeSafeImageUrl(formData.studentIdUrl),
         rating: parseFloat(formData.rating),
         createdAt: initialData?.createdAt || Date.now(),
-      });
+      };
+
+      await onAdd(submittedPayload);
       
-      if (!initialData) {
+      if (!initialData && !showShareConfirmationOnSubmit) {
         toast.success("শিক্ষক সফলভাবে যোগ করা হয়েছে!");
       }
-      setFormData({
-        name: "", phone: "", gender: "", photoUrl: "", collegeName: "", presentAddress: "", permanentAddress: "",
-        sscYear: "", sscGroup: "", sscGpa: "", hscYear: "", hscGroup: "", hscGpa: "",
-        honoursYear: "", honoursSubject: "", honoursStudyYear: "", honoursGpa: "",
-        experience: "", hasCurrentTuition: false, interestedSubjectsAndClasses: "", 
-        isMedical: false, medicalInstitution: "", isPublicUniversity: false, 
-        publicUniversityName: "", canTeachHSC: false, hscSubject: "", 
-        facebookLink: "", studentIdUrl: "", rating: "5.0"
-      });
-      setStep(1);
-      onClose();
+
+      if (showShareConfirmationOnSubmit) {
+        const capturedProfileFile = profilePhotoFile;
+        const capturedIdFile = idCardPhotoFile;
+        const wasUpdate = Boolean(initialData);
+        resetFormState();
+        setSubmittedShareData({
+          teacher: submittedPayload,
+          isUpdate: wasUpdate,
+          profilePhotoFile: capturedProfileFile,
+          idCardPhotoFile: capturedIdFile,
+        });
+      } else {
+        resetFormState();
+        onClose();
+      }
     } catch (error) {
       // Error is handled by the parent component
       throw error;
@@ -279,12 +304,18 @@ export const TeacherModal: React.FC<TeacherModalProps> = ({
                 </div>
                 <div>
                   <h3 className="text-xl font-black text-white tracking-tight">
-                    {initialData ? "শিক্ষক তথ্য আপডেট" : (propTitle || "নতুন শিক্ষক যোগ করুন")}
+                    {submittedShareData
+                      ? "সিভি নিশ্চিতকরণ ও ফেসবুক শেয়ার"
+                      : initialData
+                        ? "শিক্ষক তথ্য আপডেট"
+                        : (propTitle || "নতুন শিক্ষক যোগ করুন")}
                   </h3>
-                  <p className="text-[10px] font-bold text-emerald-100 uppercase tracking-widest">ধাপ {step} / {totalSteps}</p>
+                  <p className="text-[10px] font-bold text-emerald-100 uppercase tracking-widest">
+                    {submittedShareData ? "সম্পন্ন" : `ধাপ ${step} / ${totalSteps}`}
+                  </p>
                 </div>
               </div>
-              <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-full transition-colors">
+              <button type="button" onClick={onClose} className="p-2 hover:bg-white/10 rounded-full transition-colors cursor-pointer">
                 <X size={20} className="text-white" />
               </button>
             </div>
@@ -293,12 +324,21 @@ export const TeacherModal: React.FC<TeacherModalProps> = ({
             <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 shrink-0">
               <motion.div 
                 initial={{ width: 0 }}
-                animate={{ width: `${(step / totalSteps) * 100}%` }}
+                animate={{ width: submittedShareData ? "100%" : `${(step / totalSteps) * 100}%` }}
                 className="h-full bg-emerald-500"
               />
             </div>
 
             <div className="flex-1 overflow-y-auto no-scrollbar p-6 bg-white dark:bg-slate-900">
+              {submittedShareData ? (
+                <TeacherCvSharePanel
+                  teacher={submittedShareData.teacher}
+                  isUpdate={submittedShareData.isUpdate}
+                  profilePhotoFile={submittedShareData.profilePhotoFile}
+                  idCardPhotoFile={submittedShareData.idCardPhotoFile}
+                  onClose={onClose}
+                />
+              ) : (
               <AnimatePresence mode="wait">
                 <motion.div
                   key={step}
@@ -624,40 +664,44 @@ export const TeacherModal: React.FC<TeacherModalProps> = ({
                   )}
                 </motion.div>
               </AnimatePresence>
+              )}
             </div>
 
-            {/* Footer Navigation */}
-            <div className="p-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 flex gap-3 shrink-0">
-              {step > 1 && (
-                <button
-                  type="button"
-                  onClick={prevStep}
-                  className="flex-1 py-4 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-300 dark:hover:bg-slate-700 transition-all flex items-center justify-center gap-2"
-                >
-                  <ChevronLeft size={16} />
-                  পূর্ববর্তী
-                </button>
-              )}
-              {step < totalSteps ? (
-                <button
-                  type="button"
-                  onClick={nextStep}
-                  className="flex-[2] py-4 bg-emerald-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg shadow-emerald-500/20 hover:bg-emerald-700 transition-all flex items-center justify-center gap-2"
-                >
-                  পরবর্তী ধাপ
-                  <ChevronRight size={16} />
-                </button>
-              ) : (
-                <button
-                  onClick={handleSubmit}
-                  disabled={isSubmitting}
-                  className="flex-[2] py-4 bg-emerald-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg shadow-emerald-500/20 hover:bg-emerald-700 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                  {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                  {initialData ? "আপডেট করুন" : (propButtonText || "শিক্ষক যোগ করুন")}
-                </button>
-              )}
-            </div>
+            {/* Footer Navigation (hidden when showing confirmation & Facebook share screen) */}
+            {!submittedShareData && (
+              <div className="p-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 flex gap-3 shrink-0">
+                {step > 1 && (
+                  <button
+                    type="button"
+                    onClick={prevStep}
+                    className="flex-1 py-4 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-300 dark:hover:bg-slate-700 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <ChevronLeft size={16} />
+                    পূর্ববর্তী
+                  </button>
+                )}
+                {step < totalSteps ? (
+                  <button
+                    type="button"
+                    onClick={nextStep}
+                    className="flex-[2] py-4 bg-emerald-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg shadow-emerald-500/20 hover:bg-emerald-700 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    পরবর্তী ধাপ
+                    <ChevronRight size={16} />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleSubmit}
+                    disabled={isSubmitting}
+                    className="flex-[2] py-4 bg-emerald-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg shadow-emerald-500/20 hover:bg-emerald-700 transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                  >
+                    {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                    {initialData ? "আপডেট করুন" : (propButtonText || "শিক্ষক যোগ করুন")}
+                  </button>
+                )}
+              </div>
+            )}
           </motion.div>
         </div>
       )}

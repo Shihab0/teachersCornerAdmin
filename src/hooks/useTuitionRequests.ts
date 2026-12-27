@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { collection, onSnapshot, query, orderBy } from "firebase/firestore";
-import { db, handleFirestoreError, OperationType } from "../lib/firebase";
+import { db, handleFirestoreError, isTransientFirestoreError, OperationType } from "../lib/firebase";
 import { useStore } from "../store/useStore";
 import { COLLECTIONS } from "../constants";
 import { TuitionRequest } from "../types";
@@ -17,6 +17,10 @@ export const useTuitionRequests = () => {
       const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as TuitionRequest));
       setTuitionRequests(data);
     }, (err) => {
+      if (isTransientFirestoreError(err)) {
+        console.warn("Requests listener waiting for network:", err);
+        return;
+      }
       handleFirestoreError(err, OperationType.LIST, COLLECTIONS.REQUESTS);
     });
 

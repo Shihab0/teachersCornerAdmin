@@ -26,6 +26,7 @@ import { User as FirebaseUser } from "firebase/auth";
 import { collection, addDoc, doc, updateDoc } from "firebase/firestore";
 import { db, appId, handleFirestoreError, OperationType } from "../../lib/firebase";
 import { TeacherPreviewList } from "../public/TeacherPreviewList";
+import { SpotlightCard } from "../public/SpotlightCard";
 import { WhatsAppFloatingButton } from "../public/WhatsAppFloatingButton";
 import type { PublicRoute } from "../public/PublicInfoPages";
 
@@ -141,18 +142,33 @@ const PageLoadingFallback = () => (
     <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
   </div>
 );
-import {
-  WhyChooseUsBento,
-  SuccessStoriesSection,
-  TestimonialsAndFaqSection,
-  KishoreganjAreaSeoDirectory,
-} from "../public/LandingTrustSections";
+const WhyChooseUsBento = React.lazy(() =>
+  import("../public/LandingTrustSections").then((m) => ({
+    default: m.WhyChooseUsBento,
+  }))
+);
+const SuccessStoriesSection = React.lazy(() =>
+  import("../public/LandingTrustSections").then((m) => ({
+    default: m.SuccessStoriesSection,
+  }))
+);
+const TestimonialsAndFaqSection = React.lazy(() =>
+  import("../public/LandingTrustSections").then((m) => ({
+    default: m.TestimonialsAndFaqSection,
+  }))
+);
+const KishoreganjAreaSeoDirectory = React.lazy(() =>
+  import("../public/LandingTrustSections").then((m) => ({
+    default: m.KishoreganjAreaSeoDirectory,
+  }))
+);
 import { usePublicTeachers } from "../../hooks/usePublicTeachers";
 import { useAreaStats } from "../../hooks/useAreaStats";
 import { useBlogPostBySlug, useBlogPosts } from "../../hooks/useBlogPosts";
+import { useStore } from "../../store/useStore";
 import { Deal } from "../../types";
-import heroMentoringImg from "../../assets/images/hero_tuition_mentoring_1795926171942.jpg";
-import kishoreganjCampusImg from "../../assets/images/kishoreganj_campus_trust_1795926171507.jpg";
+import kishoreganjCampusImg from "../../assets/images/kishoreganj_campus_trust.webp";
+const heroMentoringImg = "/images/hero-mentoring.webp";
 
 interface LoginProps {
   user: FirebaseUser | null;
@@ -244,18 +260,19 @@ export const Login = ({
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const authLoading = useStore((s) => s.authLoading);
   const isHomeRoute = currentRoute.type === "home";
   const activeBlogSlug = currentRoute.type === "blog-post" ? currentRoute.slug : null;
   const [slugPostResolved, setSlugPostResolved] = useState(false);
   const shouldLoadFullBlogList =
     isHomeRoute || currentRoute.type === "blog" || slugPostResolved;
 
-  const previewTeachers = usePublicTeachers(isHomeRoute);
-  const { stats: areaStats } = useAreaStats(true, isHomeRoute);
+  const previewTeachers = usePublicTeachers(isHomeRoute && !authLoading);
+  const { stats: areaStats } = useAreaStats(true, isHomeRoute && !authLoading);
   const {
     posts: publishedPosts,
     recordBlogView,
-  } = useBlogPosts(false, shouldLoadFullBlogList);
+  } = useBlogPosts(false, shouldLoadFullBlogList && !authLoading);
   const { post: activeBlogPost, isLoading: isActiveBlogLoading } =
     useBlogPostBySlug(activeBlogSlug, publishedPosts);
 
@@ -442,7 +459,7 @@ export const Login = ({
     <MotionConfig reducedMotion="user">
     <div
       className={cn(
-        "min-h-screen w-full bg-[#fdfdfd] dark:bg-[#020617] text-slate-900 dark:text-slate-100 selection:bg-emerald-500/20 font-sans overflow-x-clip transition-colors duration-200",
+        "min-h-screen w-full bg-[#f8fafc] dark:bg-[#030712] text-slate-900 dark:text-slate-100 selection:bg-emerald-500/25 font-sans overflow-x-clip transition-colors duration-200",
         isDarkMode && "dark"
       )}
     >
@@ -454,7 +471,7 @@ export const Login = ({
       )}
 
       {/* 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 left-0 right-0 z-50 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
+      <header className="sticky top-0 left-0 right-0 z-50 bg-white/95 dark:bg-[#030712]/94 backdrop-blur-sm border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
         <div className="max-w-7xl mx-auto h-16 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
           {/* Zone 1: Single-line Brand Wordmark */}
           <a
@@ -728,22 +745,18 @@ export const Login = ({
         </Suspense>
       ) : (
         <>
-          {/* Editorial Hero Section - Balanced 2-Column Split */}
-          <section className="pt-8 pb-10 sm:pt-12 sm:pb-14 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto">
+          {/* Editorial Hero Section - Balanced 2-Column Split with Midnight Emerald Aura */}
+          <section className="relative overflow-hidden pt-8 pb-10 sm:pt-12 sm:pb-16 px-4 sm:px-6">
+        <div aria-hidden="true" className="tc-hero-aura pointer-events-none absolute inset-0" />
+        <div className="max-w-7xl mx-auto relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
-            {/* Left Copy & Focused Actions */}
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-7 flex flex-col justify-center py-1 sm:py-2 min-w-0"
-            >
+            {/* Left Copy & Focused Actions (Immediate paint for fast FCP/LCP) */}
+            <div className="lg:col-span-7 flex flex-col justify-center py-1 sm:py-2 min-w-0">
               <p className="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide mb-2.5 sm:mb-3">
                 কিশোরগঞ্জ হোম টিউশন মিডিয়া
               </p>
 
-              <h1 className="text-[clamp(1.85rem,4vw,3.6rem)] font-extrabold text-slate-900 dark:text-white leading-[1.15] tracking-tight text-balance mb-3.5 sm:mb-4">
+              <h1 className="text-[clamp(1.9rem,4.05vw,3.6rem)] font-bold text-slate-900 dark:text-white leading-[1.2] tracking-tight text-balance mb-3.5 sm:mb-4">
                 আপনার সন্তানের জন্য{" "}
                 <span className="text-emerald-600 dark:text-emerald-400">
                   যোগ্য ও যাচাইকৃত
@@ -751,7 +764,7 @@ export const Login = ({
                 গৃহশিক্ষক খুঁজুন
               </h1>
 
-              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed mb-6">
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300/90 max-w-xl leading-relaxed mb-6">
                 কিশোরগঞ্জের মেডিক্যাল, সরকারি গুরুদয়াল কলেজ ও পাবলিক বিশ্ববিদ্যালয়ের মেধাবী শিক্ষকদের সাথে সরাসরি সংযোগ। শ্রেণি ও বিষয় অনুযায়ী সেরা শিক্ষক পেতে আজই রিকোয়েস্ট করুন।
               </p>
 
@@ -764,7 +777,7 @@ export const Login = ({
                     whileTap={{ scale: 0.98 }}
                     transition={{ duration: 0.15 }}
                     onClick={() => setShowGuardianModal(true)}
-                    className="px-6 sm:px-7 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                    className="px-6 sm:px-7 py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer shadow-[0_12px_28px_-8px_rgba(16,185,129,0.5)]"
                   >
                     <Heart className="w-4 h-4" />
                     <span>টিউটর প্রয়োজন</span>
@@ -779,9 +792,9 @@ export const Login = ({
                       setEditingTeacher(null);
                       setShowTeacherModal(true);
                     }}
-                    className="px-5 sm:px-6 py-3.5 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 hover:border-emerald-500/60 rounded-xl font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                    className="px-5 sm:px-6 py-3.5 bg-white dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/60 dark:hover:border-emerald-400/50 rounded-xl font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
                   >
-                    <Users className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                    <Users className="w-4 h-4 text-slate-500 dark:text-emerald-400" />
                     <span>শিক্ষক হিসেবে যোগ দিন</span>
                   </motion.button>
                 </div>
@@ -793,11 +806,11 @@ export const Login = ({
                     whileTap={{ scale: 0.98 }}
                     transition={{ duration: 0.15 }}
                     onClick={() => setShowTeacherStatusModal(true)}
-                    className="flex-1 sm:flex-initial px-4 py-2.5 bg-slate-100 dark:bg-slate-800/90 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-slate-800 dark:text-slate-100 border border-slate-200/90 dark:border-slate-700 hover:border-emerald-500/50 rounded-xl font-bold text-xs sm:text-sm transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer shadow-2xs group"
+                    className="flex-1 sm:flex-initial px-4 py-2.5 bg-white dark:bg-[#0b1120]/90 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-slate-800 dark:text-slate-100 border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500/50 rounded-xl font-bold text-xs sm:text-sm transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer shadow-2xs group"
                   >
                     <Search className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>সিভি স্ট্যাটাস ও আপডেট</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-all shrink-0" />
                   </motion.button>
 
                   <motion.button
@@ -806,11 +819,11 @@ export const Login = ({
                     whileTap={{ scale: 0.98 }}
                     transition={{ duration: 0.15 }}
                     onClick={() => navigateTo("/blog")}
-                    className="flex-1 sm:flex-initial px-4 py-2.5 bg-slate-100 dark:bg-slate-800/90 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-slate-800 dark:text-slate-100 border border-slate-200/90 dark:border-slate-700 hover:border-emerald-500/50 rounded-xl font-bold text-xs sm:text-sm transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer shadow-2xs group"
+                    className="flex-1 sm:flex-initial px-4 py-2.5 bg-white dark:bg-[#0b1120]/90 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-slate-800 dark:text-slate-100 border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500/50 rounded-xl font-bold text-xs sm:text-sm transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer shadow-2xs group"
                   >
                     <BookOpen className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>টিউশন গাইড</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-all shrink-0" />
                   </motion.button>
 
                   {onInstall && (
@@ -829,7 +842,7 @@ export const Login = ({
                 </div>
               </div>
 
-              <div className="mt-5 pt-4 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
+              <div className="mt-5 pt-4 border-t border-slate-200/80 dark:border-slate-800/90 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                   পরিচয় ও তথ্য যাচাইকৃত
@@ -839,20 +852,17 @@ export const Login = ({
                   ১–২টি ডেমো ক্লাস
                 </span>
               </div>
-            </motion.div>
+            </div>
 
-            {/* Right Editorial Hero Visual */}
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.36, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-5 min-w-0"
-            >
-              <div className="relative h-full min-h-[240px] sm:min-h-[300px] lg:min-h-[420px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 group">
+            {/* Right Editorial Hero Visual (Immediate paint for fast LCP) */}
+            <div className="lg:col-span-5 min-w-0">
+              <div className="relative h-full min-h-[240px] sm:min-h-[300px] lg:min-h-[420px] rounded-2xl overflow-hidden border border-slate-200 dark:border-emerald-500/20 bg-slate-100 dark:bg-[#0b1120] shadow-[0_24px_60px_-24px_rgba(16,185,129,0.22)] group">
                 {!heroImgError ? (
                   <img
                     src={heroMentoringImg}
                     alt="অভিজ্ঞ গৃহশিক্ষক ও শিক্ষার্থীর পাঠদানের দৃশ্য"
+                    width={720}
+                    height={964}
                     className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
                     fetchPriority="high"
                     decoding="async"
@@ -890,7 +900,7 @@ export const Login = ({
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </div>
           </div>
 
           {/* 4-Column Animated Metrics Strip */}
@@ -921,21 +931,22 @@ export const Login = ({
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.28, delay: 0.08 + idx * 0.04, ease: [0.16, 1, 0.3, 1] }}
-                className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 min-w-0"
               >
-                <div className="text-xl sm:text-3xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
-                  {metric.staticValue ? (
-                    metric.staticValue
-                  ) : (
-                    <AnimatedCountUp
-                      target={metric.target ?? 0}
-                      suffix={metric.suffix}
-                    />
-                  )}
-                </div>
-                <div className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 mt-1">
-                  {metric.label}
-                </div>
+                <SpotlightCard className="p-4 sm:p-5 h-full min-w-0">
+                  <div className="text-xl sm:text-3xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
+                    {metric.staticValue ? (
+                      metric.staticValue
+                    ) : (
+                      <AnimatedCountUp
+                        target={metric.target ?? 0}
+                        suffix={metric.suffix}
+                      />
+                    )}
+                  </div>
+                  <div className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 mt-1">
+                    {metric.label}
+                  </div>
+                </SpotlightCard>
               </motion.div>
             ))}
           </div>
@@ -944,7 +955,7 @@ export const Login = ({
 
       {/* Compact Latest Tuition Guide Strip right under Hero */}
       {publishedPosts.length > 0 && (
-        <div className="border-y border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-900/40 px-4 sm:px-6 py-3 transition-colors">
+        <div className="border-y border-slate-200/80 dark:border-slate-800/80 bg-slate-100/70 dark:bg-[#080d1a] px-4 sm:px-6 py-3 transition-colors">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-6">
             <a
               href={`/blog/${publishedPosts[0].slug}`}
@@ -983,7 +994,9 @@ export const Login = ({
       )}
 
       {/* Why Choose Us Bento Grid & 3-Step Flow */}
-      <WhyChooseUsBento onRequestTutor={() => setShowGuardianModal(true)} />
+      <Suspense fallback={null}>
+        <WhyChooseUsBento onRequestTutor={() => setShowGuardianModal(true)} />
+      </Suspense>
 
       {/* Public Verified Teachers Directory with Interactive Filters */}
       <TeacherPreviewList
@@ -992,12 +1005,14 @@ export const Login = ({
       />
 
       {/* Latest Success Stories */}
-      <SuccessStoriesSection deals={deals} />
+      <Suspense fallback={null}>
+        <SuccessStoriesSection deals={deals} />
+      </Suspense>
 
       {/* Kishoreganj Area Coverage & Smooth Marquee */}
       <section
         id="areas"
-        className="py-14 md:py-20 px-4 sm:px-6 bg-slate-50/70 dark:bg-slate-900/30 border-y border-slate-200/70 dark:border-slate-800/70 transition-colors"
+        className="py-16 md:py-22 px-4 sm:px-6 bg-slate-50/70 dark:bg-[#060b16] border-y border-slate-200/70 dark:border-slate-800/80 transition-colors"
       >
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center mb-8">
@@ -1011,7 +1026,7 @@ export const Login = ({
               <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide mb-1.5">
                 এলাকাভিত্তিক কভারেজ
               </p>
-              <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 dark:text-white tracking-tight text-balance">
                 কিশোরগঞ্জ জুড়ে টিউটর নেটওয়ার্ক
               </h2>
               <p className="text-sm text-slate-600 dark:text-slate-400 mt-2 max-w-lg">
@@ -1026,11 +1041,13 @@ export const Login = ({
               transition={{ duration: 0.32, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
               className="lg:col-span-5"
             >
-              <div className="aspect-[16/9] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-200 dark:bg-slate-800">
+              <div className="aspect-[16/9] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-200 dark:bg-[#0b1120]">
                 {!campusImgError ? (
                   <img
                     src={kishoreganjCampusImg}
                     alt="কিশোরগঞ্জের শিক্ষাপ্রতিষ্ঠান ও একাডেমিক পরিবেশ"
+                    width={800}
+                    height={597}
                     className="w-full h-full object-cover"
                     loading="lazy"
                     decoding="async"
@@ -1055,13 +1072,13 @@ export const Login = ({
               areaStats.length > 0 ? areaStats : FALLBACK_MARQUEE_AREAS;
             return (
               <div className="relative overflow-hidden group py-1">
-                <div className="pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-16 z-10 bg-gradient-to-r from-[#f7f9fb] dark:from-[#060b1c] to-transparent" />
-                <div className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-16 z-10 bg-gradient-to-l from-[#f7f9fb] dark:from-[#060b1c] to-transparent" />
+                <div className="pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-16 z-10 bg-gradient-to-r from-[#f8fafc] dark:from-[#060b16] to-transparent" />
+                <div className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-16 z-10 bg-gradient-to-l from-[#f8fafc] dark:from-[#060b16] to-transparent" />
                 <div className="animate-tc-marquee gap-3">
                   {marqueeAreas.map((stat) => (
                     <div
                       key={`a-${stat.area}`}
-                      className="px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-3 shrink-0"
+                      className="px-4 py-3 rounded-xl bg-white dark:bg-[#0b1120] border border-slate-200 dark:border-slate-800/90 flex items-center gap-3 shrink-0"
                     >
                       <MapPin
                         size={14}
@@ -1079,7 +1096,7 @@ export const Login = ({
                     <div
                       key={`b-${stat.area}`}
                       aria-hidden="true"
-                      className="px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-3 shrink-0"
+                      className="px-4 py-3 rounded-xl bg-white dark:bg-[#0b1120] border border-slate-200 dark:border-slate-800/90 flex items-center gap-3 shrink-0"
                     >
                       <MapPin
                         size={14}
@@ -1098,7 +1115,9 @@ export const Login = ({
             );
           })()}
 
-          <KishoreganjAreaSeoDirectory onRequestTutor={() => setShowGuardianModal(true)} />
+          <Suspense fallback={null}>
+            <KishoreganjAreaSeoDirectory onRequestTutor={() => setShowGuardianModal(true)} />
+          </Suspense>
         </div>
       </section>
 
@@ -1112,10 +1131,12 @@ export const Login = ({
       </Suspense>
 
       {/* Testimonials & Interactive FAQ Accordion */}
-      <TestimonialsAndFaqSection />
+      <Suspense fallback={null}>
+        <TestimonialsAndFaqSection />
+      </Suspense>
 
       {/* Dual Conversion Action Strip */}
-      <section className="py-14 md:py-16 px-4 sm:px-6 bg-slate-50/70 dark:bg-slate-900/30 border-t border-slate-200/70 dark:border-slate-800/70 transition-colors">
+      <section className="py-14 md:py-18 px-4 sm:px-6 bg-slate-50/70 dark:bg-[#060b16] border-t border-slate-200/70 dark:border-slate-800/80 transition-colors">
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <motion.div
@@ -1123,29 +1144,32 @@ export const Login = ({
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-              className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-5"
             >
-              <div>
-                <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mb-1.5">
-                  অভিভাবকদের জন্য
-                </p>
-                <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mb-1.5">
-                  সঠিক গৃহশিক্ষক খুঁজে নিন
-                </h3>
-                <p className="text-sm text-slate-600 dark:text-slate-400">
-                  শ্রেণি, বিষয় ও এলাকা জানিয়ে ১ মিনিটে রিকোয়েস্ট পাঠান।
-                </p>
-              </div>
-              <motion.button
-                type="button"
-                whileHover={{ y: -1 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => setShowGuardianModal(true)}
-                className="self-start px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm transition-colors inline-flex items-center gap-2 cursor-pointer"
-              >
-                <span>টিউটর রিকোয়েস্ট করুন</span>
-                <ArrowRight size={16} />
-              </motion.button>
+              <SpotlightCard className="h-full p-6 sm:p-8">
+                <div className="h-full flex flex-col justify-between gap-5">
+                  <div>
+                    <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mb-1.5">
+                      অভিভাবকদের জন্য
+                    </p>
+                    <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mb-1.5">
+                      সঠিক গৃহশিক্ষক খুঁজে নিন
+                    </h3>
+                    <p className="text-sm text-slate-600 dark:text-slate-400">
+                      শ্রেণি, বিষয় ও এলাকা জানিয়ে ১ মিনিটে রিকোয়েস্ট পাঠান।
+                    </p>
+                  </div>
+                  <motion.button
+                    type="button"
+                    whileHover={{ y: -1 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => setShowGuardianModal(true)}
+                    className="self-start px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold text-sm transition-colors inline-flex items-center gap-2 cursor-pointer shadow-[0_10px_24px_-8px_rgba(16,185,129,0.45)]"
+                  >
+                    <span>টিউটর রিকোয়েস্ট করুন</span>
+                    <ArrowRight size={16} />
+                  </motion.button>
+                </div>
+              </SpotlightCard>
             </motion.div>
 
             <motion.div
@@ -1153,41 +1177,44 @@ export const Login = ({
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.28, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-              className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-5"
             >
-              <div>
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
-                  শিক্ষকদের জন্য
-                </p>
-                <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mb-1.5">
-                  সিভি জমা বা প্রোফাইল আপডেট
-                </h3>
-                <p className="text-sm text-slate-600 dark:text-slate-400">
-                  নতুন আবেদন করুন অথবা OTP ও পিন দিয়ে তথ্য আপডেট করুন।
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <motion.button
-                  type="button"
-                  whileHover={{ y: -1 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => {
-                    setEditingTeacher(null);
-                    setShowTeacherModal(true);
-                  }}
-                  className="px-6 py-3 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl font-bold text-sm hover:opacity-90 transition-opacity inline-flex items-center gap-2 cursor-pointer"
-                >
-                  <span>নতুন সিভি জমা দিন</span>
-                  <ArrowRight size={16} />
-                </motion.button>
-                <button
-                  type="button"
-                  onClick={() => setShowTeacherStatusModal(true)}
-                  className="px-5 py-3 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-700 rounded-xl font-bold text-sm transition-colors cursor-pointer"
-                >
-                  সিভি স্ট্যাটাস ও আপডেট
-                </button>
-              </div>
+              <SpotlightCard className="h-full p-6 sm:p-8">
+                <div className="h-full flex flex-col justify-between gap-5">
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
+                      শিক্ষকদের জন্য
+                    </p>
+                    <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mb-1.5">
+                      সিভি জমা বা প্রোফাইল আপডেট
+                    </h3>
+                    <p className="text-sm text-slate-600 dark:text-slate-400">
+                      নতুন আবেদন করুন অথবা OTP ও পিন দিয়ে তথ্য আপডেট করুন।
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <motion.button
+                      type="button"
+                      whileHover={{ y: -1 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => {
+                        setEditingTeacher(null);
+                        setShowTeacherModal(true);
+                      }}
+                      className="px-6 py-3 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl font-bold text-sm hover:opacity-90 transition-opacity inline-flex items-center gap-2 cursor-pointer"
+                    >
+                      <span>নতুন সিভি জমা দিন</span>
+                      <ArrowRight size={16} />
+                    </motion.button>
+                    <button
+                      type="button"
+                      onClick={() => setShowTeacherStatusModal(true)}
+                      className="px-5 py-3 bg-slate-100 dark:bg-slate-800/90 text-slate-800 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-700 rounded-xl font-bold text-sm transition-colors cursor-pointer"
+                    >
+                      সিভি স্ট্যাটাস ও আপডেট
+                    </button>
+                  </div>
+                </div>
+              </SpotlightCard>
             </motion.div>
           </div>
         </div>
@@ -1196,7 +1223,7 @@ export const Login = ({
       )}
 
       {/* Quiet Editorial Footer */}
-      <footer className="py-12 px-4 sm:px-6 bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 transition-colors">
+      <footer className="py-12 px-4 sm:px-6 bg-white dark:bg-[#030712] border-t border-slate-200 dark:border-slate-800/80 transition-colors">
         <div className="max-w-7xl mx-auto flex flex-col gap-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <a
@@ -1354,6 +1381,7 @@ export const Login = ({
               setEditingTeacher(null);
             }}
             onAdd={handleTeacherSubmit}
+            showShareConfirmationOnSubmit
             title={
               editingTeacher
                 ? "সিভির তথ্য পরিবর্তন ও আপডেট করুন"

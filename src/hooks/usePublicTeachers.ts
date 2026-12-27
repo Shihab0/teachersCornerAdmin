@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { collection, onSnapshot, query, where, orderBy, limit } from "firebase/firestore";
-import { db, handleFirestoreError, OperationType } from "../lib/firebase";
+import { db, handleFirestoreError, isTransientFirestoreError, OperationType } from "../lib/firebase";
 import { COLLECTIONS } from "../constants";
 import { Teacher } from "../types";
 
@@ -30,6 +30,10 @@ export const usePublicTeachers = (enabled: boolean = true): Teacher[] => {
         setTeachers(data);
       },
       (error) => {
+        if (isTransientFirestoreError(error)) {
+          console.warn("Public teachers listener waiting for network:", error);
+          return;
+        }
         handleFirestoreError(error, OperationType.LIST, COLLECTIONS.TEACHERS);
       }
     );

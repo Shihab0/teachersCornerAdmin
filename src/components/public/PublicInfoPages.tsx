@@ -50,7 +50,7 @@ export const PublicInfoPages: React.FC<PublicInfoPagesProps> = ({
   totalTeachersCount,
 }) => {
   return (
-    <main className="py-10 sm:py-16 px-4 sm:px-6 bg-[#fdfdfd] dark:bg-[#020617] min-h-[70vh] transition-colors">
+    <main className="py-10 sm:py-16 px-4 sm:px-6 bg-[#fdfdfd] dark:bg-[#030712] min-h-[70vh] transition-colors">
       <div className="max-w-5xl mx-auto">
         {/* Clean Breadcrumb & Sub-page Navigation */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-6 mb-10 border-b border-slate-200 dark:border-slate-800">

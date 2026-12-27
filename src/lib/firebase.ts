@@ -15,11 +15,10 @@ import firebaseConfig from "../../firebase-applet-config.json";
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
 export const auth = getAuth(app);
 
-// Initialize Firestore with persistent cache (replacing deprecated enableIndexedDbPersistence)
-
-
+// Initialize Firestore with persistent cache and auto-detect long-polling for iframe/mobile proxy resilience
 export const db = initializeFirestore(app, {
-  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+  experimentalAutoDetectLongPolling: true,
 }, firebaseConfig.firestoreDatabaseId);
 
 export const googleProvider = new GoogleAuthProvider();
@@ -55,6 +54,19 @@ export interface FirestoreErrorInfo {
   }
 }
 
+export function isTransientFirestoreError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const code = 'code' in error ? String((error as { code?: unknown }).code) : '';
+  const message = error instanceof Error ? error.message : String(error);
+  return (
+    code === 'unavailable' ||
+    code === 'auth/network-request-failed' ||
+    message.includes('the client is offline') ||
+    message.includes('auth/network-request-failed') ||
+    message.includes('Could not reach Cloud Firestore backend')
+  );
+}
+
 export function handleFirestoreError(error: unknown, operationType: OperationType | string, path: string | null) {
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
@@ -79,14 +91,40 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
   throw new Error(JSON.stringify(errInfo));
 }
 
-async function testConnection() {
+async function runConnectionCheck(attempt = 1): Promise<void> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return;
+  }
+
   try {
+    await auth.authStateReady();
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
+    const isTransient = isTransientFirestoreError(error);
+    if (isTransient && attempt < 2 && (typeof navigator === 'undefined' || navigator.onLine)) {
+      await new Promise((resolve) => setTimeout(resolve, 1800));
+      return runConnectionCheck(attempt + 1);
+    }
+
+    if (isTransient) {
+      console.warn('Firestore connection check deferred (network/offline):', error instanceof Error ? error.message : error);
+      return;
+    }
+
     if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error("Please check your Firebase configuration. The client is offline.");
+      console.error('Please check your Firebase configuration. The client is offline.');
     }
   }
 }
 
-testConnection();
+async function testConnection() {
+  if (typeof window !== 'undefined' && typeof navigator !== 'undefined' && !navigator.onLine) {
+    window.addEventListener('online', () => {
+      void runConnectionCheck(1);
+    }, { once: true });
+    return;
+  }
+  await runConnectionCheck(1);
+}
+
+void testConnection();

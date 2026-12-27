@@ -74,10 +74,9 @@ export const useStore = create<AppState>((set) => ({
   activeTab: "dashboard",
   isDarkMode: (() => {
     if (typeof window !== "undefined") {
-      return localStorage.getItem("theme") === "dark" || 
-        (!localStorage.getItem("theme") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      return localStorage.getItem("theme") !== "light";
     }
-    return false;
+    return true;
   })(),
   setActiveTab: (activeTab) => set({ activeTab }),
   setIsDarkMode: (isDarkMode) => {

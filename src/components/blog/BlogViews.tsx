@@ -40,7 +40,7 @@ const BlogPostCard: React.FC<BlogCardProps> = ({ post, onSelect }) => {
       transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
       whileHover={{ y: -3 }}
       onClick={() => onSelect(post.slug)}
-      className="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 overflow-hidden flex flex-col justify-between hover:border-emerald-500/40 dark:hover:border-emerald-500/40 transition-colors cursor-pointer"
+      className="group rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0b1120]/90 overflow-hidden flex flex-col justify-between hover:border-emerald-500/45 dark:hover:border-emerald-400/45 transition-colors cursor-pointer"
     >
       <div>
         <div className="aspect-[16/9] bg-slate-100 dark:bg-slate-800 overflow-hidden">
@@ -125,7 +125,7 @@ export const FeaturedBlogSection: React.FC<FeaturedBlogSectionProps> = ({
   return (
     <section
       id="blog"
-      className="py-16 md:py-24 px-4 sm:px-6 bg-white dark:bg-[#020617] overflow-x-clip transition-colors"
+      className="py-16 md:py-24 px-4 sm:px-6 bg-white dark:bg-[#030712] overflow-x-clip transition-colors"
     >
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 md:mb-10">
@@ -228,7 +228,7 @@ export const BlogArchivePage: React.FC<BlogArchivePageProps> = ({
   }, [posts, searchQuery, selectedCategory]);
 
   return (
-    <main className="py-10 sm:py-16 px-4 sm:px-6 bg-[#fdfdfd] dark:bg-[#020617] min-h-[75vh] transition-colors">
+    <main className="py-10 sm:py-16 px-4 sm:px-6 bg-[#fdfdfd] dark:bg-[#030712] min-h-[75vh] transition-colors">
       <div className="max-w-7xl mx-auto space-y-10">
         <div className="flex items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
           <button
@@ -481,7 +481,7 @@ export const BlogPostReaderPage: React.FC<BlogPostReaderPageProps> = ({
 
   if (!post && isLoading) {
     return (
-      <main className="py-8 sm:py-16 px-4 sm:px-6 bg-[#fdfdfd] dark:bg-[#020617] min-h-[75vh] transition-colors font-editorial">
+      <main className="py-8 sm:py-16 px-4 sm:px-6 bg-[#fdfdfd] dark:bg-[#030712] min-h-[75vh] transition-colors font-editorial">
         <div className="max-w-4xl mx-auto space-y-8 sm:space-y-10 animate-pulse">
           <div className="max-w-[740px] mx-auto flex items-center justify-between pb-5 border-b border-slate-200 dark:border-slate-800">
             <div className="h-4 w-36 rounded-lg bg-slate-200 dark:bg-slate-800" />
@@ -512,7 +512,7 @@ export const BlogPostReaderPage: React.FC<BlogPostReaderPageProps> = ({
 
   if (!post) {
     return (
-      <main className="py-16 px-4 sm:px-6 bg-[#fdfdfd] dark:bg-[#020617] min-h-[70vh]">
+      <main className="py-16 px-4 sm:px-6 bg-[#fdfdfd] dark:bg-[#030712] min-h-[70vh]">
         <div className="max-w-3xl mx-auto text-center space-y-5 p-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
           <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
             আর্টিকেলটি খুঁজে পাওয়া যায়নি
@@ -556,7 +556,7 @@ export const BlogPostReaderPage: React.FC<BlogPostReaderPageProps> = ({
   };
 
   return (
-    <main className="py-8 sm:py-16 px-4 sm:px-6 bg-[#fdfdfd] dark:bg-[#020617] min-h-[75vh] transition-colors font-editorial">
+    <main className="py-8 sm:py-16 px-4 sm:px-6 bg-[#fdfdfd] dark:bg-[#030712] min-h-[75vh] transition-colors font-editorial">
       {/* Subtle Top Reading Progress Bar */}
       <div
         aria-hidden="true"

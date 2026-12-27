@@ -39,6 +39,7 @@ import {
   clearTeacherSession,
   fetchFullTeacherProfile,
 } from "../../lib/teacherAuth";
+import { TeacherCvSharePanel } from "./TeacherCvSharePanel";
 
 interface TeacherStatusModalProps {
   isOpen: boolean;
@@ -56,7 +57,7 @@ interface PublicTeacherStatus {
   photoUrl: string;
 }
 
-type ModalSubView = "status" | "otp_verify" | "set_pin" | "pin_login" | "dashboard";
+type ModalSubView = "status" | "otp_verify" | "set_pin" | "pin_login" | "dashboard" | "share_cv";
 
 export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
   isOpen,
@@ -404,7 +405,11 @@ export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
             <div className="flex items-center gap-2.5">
               <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
               <h3 className="text-sm font-black tracking-tight">
-                {subView === "dashboard" ? "টিচার ড্যাশবোর্ড" : "সিভি স্ট্যাটাস ও আপডেট"}
+                {subView === "share_cv"
+                  ? "ফেসবুক পেজে সিভি পাঠান"
+                  : subView === "dashboard"
+                    ? "টিচার ড্যাশবোর্ড"
+                    : "সিভি স্ট্যাটাস ও আপডেট"}
               </h3>
             </div>
             <button
@@ -747,14 +752,25 @@ export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
                               </span>
                             </div>
 
-                            <button
-                              type="button"
-                              onClick={handleOpenCvEditor}
-                              className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer"
-                            >
-                              <FileEdit size={15} />
-                              <span>সিভি এডিট ও আপডেট করুন</span>
-                            </button>
+                            <div className="space-y-2">
+                              <button
+                                type="button"
+                                onClick={handleOpenCvEditor}
+                                className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer"
+                              >
+                                <FileEdit size={15} />
+                                <span>সিভি এডিট ও আপডেট করুন</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => setSubView("share_cv")}
+                                className="w-full py-2.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+                              >
+                                <Send size={14} className="text-emerald-600 dark:text-emerald-400" />
+                                <span>Send CV to Facebook Page</span>
+                              </button>
+                            </div>
 
                             <div className="pt-2 border-t border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between text-[11px] text-slate-500">
                               <button
@@ -777,6 +793,18 @@ export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
                             </div>
                           </>
                         ) : null}
+                      </div>
+                    )}
+
+                    {/* VIEW 6: SEND CV TO FACEBOOK PAGE FROM STATUS DASHBOARD */}
+                    {subView === "share_cv" && fullTeacherProfile && (
+                      <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800">
+                        <TeacherCvSharePanel
+                          teacher={fullTeacherProfile}
+                          compact
+                          onClose={() => setSubView("dashboard")}
+                          closeLabel="ড্যাশবোর্ডে ফিরুন"
+                        />
                       </div>
                     )}
                   </>

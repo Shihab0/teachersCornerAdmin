@@ -39,10 +39,19 @@ export const useAuth = () => {
       setUser(currentUser);
 
       if (currentUser && currentUser.email && isAdminEmail(currentUser.email)) {
-        try {
-          localStorage.setItem(AUTH_HINT_KEY, "1");
-        } catch {}
-        setIsAdmin(true);
+        if (currentUser.emailVerified) {
+          try {
+            localStorage.setItem(AUTH_HINT_KEY, "1");
+          } catch {}
+          setIsAdmin(true);
+        } else {
+          try {
+            localStorage.removeItem(AUTH_HINT_KEY);
+          } catch {}
+          setIsAdmin(false);
+          setIsLoading(false);
+          toast.error("অ্যাডমিন অ্যাক্সেসের জন্য ইমেইল ভেরিফায়েড হতে হবে।");
+        }
       } else {
         try {
           localStorage.removeItem(AUTH_HINT_KEY);

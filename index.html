@@ -163,23 +163,49 @@
     <!-- Fast Font Preconnect & Non-Blocking Stylesheet -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preload" as="image" href="/images/hero-mentoring.webp" fetchpriority="high" />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap"
+      />
+    </noscript>
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem("theme") !== "light") {
+            document.documentElement.classList.add("dark");
+          }
+          if (localStorage.getItem("tc_auth_hint") !== "1") {
+            document.documentElement.classList.add("tc-no-splash");
+          }
+        } catch (e) {
+          document.documentElement.classList.add("tc-no-splash");
+        }
+      })();
+    </script>
 
     <!-- Lightweight Inline Instant Loader Styles -->
     <style>
+      .tc-no-splash #pwa-loader {
+        display: none !important;
+      }
       #pwa-loader {
         position: fixed;
         inset: 0;
-        background-color: #064e3b;
+        background-color: #030712;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         z-index: 99999;
-        transition: opacity 0.2s ease, visibility 0.2s ease;
+        transition: opacity 0.15s ease, visibility 0.15s ease;
         font-family: system-ui, -apple-system, sans-serif;
       }
       .loader-spinner {
@@ -214,7 +240,7 @@
     <script>
       // Prevent libraries from crashing the app by trying to overwrite window.fetch
       try {
-        const originalFetch = window.fetch;
+        const originalFetch = window.fetch.bind(window);
         Object.defineProperty(window, 'fetch', {
           get: () => originalFetch,
           set: () => {

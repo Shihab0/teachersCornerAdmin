@@ -589,32 +589,29 @@ export default function App() {
         
         // Ensure public status is updated for non-admins who can't run sync
         if (!isAdmin && teacherData.phone) {
-          const publicDocRef = doc(db, "artifacts", appId, "public", "data", "tc_teacher_public_status", teacherData.phone);
-          const publicSnap = await getDoc(publicDocRef);
-          
-          const newApp = {
+          const { upsertPublicTeacherStatusEntry } = await import("./lib/syncTeacherPublicStatus");
+          await upsertPublicTeacherStatusEntry(teacherData.phone, {
             id: newDocRef.id,
             name: teacherData.name || "",
             collegeName: teacherData.collegeName || "",
             status: initialStatus,
             adminMessage: "",
-            photoUrl: teacherData.photoUrl || ""
-          };
-
-          if (publicSnap.exists()) {
-            const currentApps = publicSnap.data().applications || [];
-            await setDoc(publicDocRef, { phone: teacherData.phone, applications: [...currentApps, newApp] });
-          } else {
-            await setDoc(publicDocRef, { phone: teacherData.phone, applications: [newApp] });
-          }
+            photoUrl: teacherData.photoUrl || "",
+          });
         }
         
         toast.success(isAdmin ? "শিক্ষক সফলভাবে যুক্ত করা হয়েছে" : "আপনার সিভি সফলভাবে জমা হয়েছে এবং এডমিন পর্যালোচনায় পাঠানো হয়েছে");
       }
       
       if (isAdmin && teacherData.phone) {
+        const previousPhone = editingTeacher?.phone;
         import("./lib/syncTeacherPublicStatus")
-          .then(m => m.syncTeacherPublicStatus(teacherData.phone!))
+          .then(async (m) => {
+            await m.syncTeacherPublicStatus(teacherData.phone!);
+            if (previousPhone && previousPhone !== teacherData.phone) {
+              await m.syncTeacherPublicStatus(previousPhone);
+            }
+          })
           .catch(err => console.error("Public status sync failed:", err));
       }
       
@@ -667,7 +664,7 @@ export default function App() {
     try {
       await updateDoc(doc(db, COLLECTIONS.TEACHERS, id), { status, updatedAt: Date.now() });
       const t = teachers.find(t => t.id === id);
-      if (t) {
+      if (t?.phone) {
         import("./lib/syncTeacherPublicStatus")
           .then(m => m.syncTeacherPublicStatus(t.phone))
           .catch(err => console.error("Public status sync failed:", err));
@@ -681,7 +678,7 @@ export default function App() {
     try {
       const t = teachers.find(t => t.id === id);
       await deleteDoc(doc(db, COLLECTIONS.TEACHERS, id));
-      if (t) {
+      if (t?.phone) {
         import("./lib/syncTeacherPublicStatus")
           .then(m => m.syncTeacherPublicStatus(t.phone))
           .catch(err => console.error("Public status sync failed:", err));
@@ -711,7 +708,7 @@ export default function App() {
       className={cn(
         showAdminShell
           ? "flex flex-col h-screen max-w-screen-xl mx-auto bg-gray-50 dark:bg-slate-950 overflow-hidden shadow-2xl transition-colors duration-500"
-          : "min-h-screen w-full bg-[#fdfdfd] dark:bg-[#020617] transition-colors duration-300",
+          : "min-h-screen w-full bg-[#fdfdfd] dark:bg-[#030712] transition-colors duration-300",
         isDarkMode && "dark"
       )}
     >

@@ -28,9 +28,11 @@ export const AdminTeacherNotes: React.FC<AdminTeacherNotesProps> = ({ teacher })
       await updateDoc(docRef, payload);
       
       // Sync to public status
-      import("../../lib/syncTeacherPublicStatus")
-        .then(m => m.syncTeacherPublicStatus(teacher.phone))
-        .catch(err => console.error("Public status sync failed:", err));
+      if (teacher.phone) {
+        import("../../lib/syncTeacherPublicStatus")
+          .then(m => m.syncTeacherPublicStatus(teacher.phone))
+          .catch(err => console.error("Public status sync failed:", err));
+      }
 
       toast.success("অ্যাডমিন নোট এবং মেসেজ সেভ হয়েছে।");
     } catch (error) {

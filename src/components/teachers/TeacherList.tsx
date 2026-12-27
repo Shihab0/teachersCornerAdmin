@@ -90,17 +90,23 @@ export const TeacherList: React.FC<TeacherListProps> = ({
       const toastId = toast.loading("Syncing public statuses...");
       const { collection, getDocs } = await import("firebase/firestore");
       const { db, appId } = await import("../../lib/firebase");
-      const { syncTeacherPublicStatus } = await import("../../lib/syncTeacherPublicStatus");
+      const { syncTeacherPublicStatus, sanitizePublicStatusDocId } = await import("../../lib/syncTeacherPublicStatus");
       
       const q = collection(db, "artifacts", appId, "public", "data", "tc_teachers");
       const snapshot = await getDocs(q);
       
-      const phones = new Set<string>();
+      const phonesByDocId = new Map<string, string>();
       snapshot.forEach(doc => {
-        if (doc.data().phone) phones.add(doc.data().phone);
+        const rawPhone = doc.data().phone;
+        if (typeof rawPhone === "string" && rawPhone.trim()) {
+          const docId = sanitizePublicStatusDocId(rawPhone);
+          if (docId && !phonesByDocId.has(docId)) {
+            phonesByDocId.set(docId, rawPhone.trim());
+          }
+        }
       });
       
-      for (const phone of phones) {
+      for (const phone of phonesByDocId.values()) {
         await syncTeacherPublicStatus(phone);
       }
       

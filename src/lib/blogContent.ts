@@ -1,7 +1,7 @@
 import { BlogPost } from "../types";
-import heroMentoringImg from "../assets/images/hero_tuition_mentoring_1795926171942.jpg";
-import studyEnvironmentImg from "../assets/images/study_environment_bento_1795926172555.jpg";
-import kishoreganjCampusImg from "../assets/images/kishoreganj_campus_trust_1795926171507.jpg";
+import studyEnvironmentImg from "../assets/images/study_environment_bento.webp";
+import kishoreganjCampusImg from "../assets/images/kishoreganj_campus_trust.webp";
+const heroMentoringImg = "/images/hero-mentoring.webp";
 
 export const BLOG_CATEGORIES = [
   "অভিভাবক গাইড",

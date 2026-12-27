@@ -4,6 +4,7 @@ import { GraduationCap, Star, ShieldCheck, ArrowRight } from "lucide-react";
 import { Teacher } from "../../types";
 import { resolveTeacherGender } from "../../lib/utils";
 import { FemaleAvatarPlaceholder, MaleAvatarPlaceholder } from "../ui/AvatarPlaceholder";
+import { SpotlightCard } from "./SpotlightCard";
 
 interface TeacherPreviewCardProps {
   teacher: Teacher;
@@ -24,55 +25,58 @@ const TeacherPreviewCard: React.FC<TeacherPreviewCardProps> = ({ teacher, index 
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.28, delay: Math.min(index * 0.04, 0.24), ease: [0.16, 1, 0.3, 1] }}
       whileHover={{ y: -3 }}
-      className="bg-white dark:bg-slate-900/90 rounded-2xl p-5 border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500/50 dark:hover:border-emerald-500/50 transition-colors duration-200 flex flex-col justify-between gap-4"
     >
-      <div className="flex items-start gap-3.5">
-        <div className="w-12 h-12 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0 bg-slate-50 dark:bg-slate-800 flex items-center justify-center">
-          {isFemale ? (
-            <FemaleAvatarPlaceholder className="w-full h-full object-cover" />
-          ) : teacher.photoUrl ? (
-            <img
-              src={teacher.photoUrl}
-              alt={teacher.name || "যাচাইকৃত শিক্ষক"}
-              className="w-full h-full object-cover"
-              loading="lazy"
-              referrerPolicy="no-referrer"
-            />
-          ) : (
-            <MaleAvatarPlaceholder className="w-full h-full object-cover" />
-          )}
-        </div>
+      <SpotlightCard className="p-5 h-full">
+        <div className="h-full flex flex-col justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div className="w-12 h-12 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0 bg-slate-50 dark:bg-slate-800 flex items-center justify-center">
+              {isFemale ? (
+                <FemaleAvatarPlaceholder className="w-full h-full object-cover" />
+              ) : teacher.photoUrl ? (
+                <img
+                  src={teacher.photoUrl}
+                  alt={teacher.name || "যাচাইকৃত শিক্ষক"}
+                  className="w-full h-full object-cover"
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <MaleAvatarPlaceholder className="w-full h-full object-cover" />
+              )}
+            </div>
 
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
-              {teacher.name || "শিক্ষক"}
-            </h3>
-            <ShieldCheck
-              size={14}
-              className="text-emerald-600 dark:text-emerald-400 shrink-0"
-              aria-label="যাচাইকৃত প্রোফাইল"
-            />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
+                  {teacher.name || "শিক্ষক"}
+                </h3>
+                <ShieldCheck
+                  size={14}
+                  className="text-emerald-600 dark:text-emerald-400 shrink-0"
+                  aria-label="যাচাইকৃত প্রোফাইল"
+                />
+              </div>
+
+              <p className="text-xs font-medium text-slate-600 dark:text-slate-400 truncate mt-0.5 flex items-center gap-1">
+                <GraduationCap size={12} className="text-slate-400 shrink-0" />
+                <span className="truncate">{collegeName}</span>
+              </p>
+            </div>
           </div>
 
-          <p className="text-xs font-medium text-slate-600 dark:text-slate-400 truncate mt-0.5 flex items-center gap-1">
-            <GraduationCap size={12} className="text-slate-400 shrink-0" />
-            <span className="truncate">{collegeName}</span>
-          </p>
+          <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span className="truncate font-medium">
+              {honoursSubject ? honoursSubject : "সাধারণ বিষয়সমূহ"}
+              {teacher.experience ? ` · ${teacher.experience}` : ""}
+            </span>
+
+            <span className="inline-flex items-center gap-1 shrink-0 font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200">
+              <Star size={12} className="fill-amber-400 text-amber-500" />
+              {displayRating}
+            </span>
+          </div>
         </div>
-      </div>
-
-      <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-        <span className="truncate font-medium">
-          {honoursSubject ? honoursSubject : "সাধারণ বিষয়সমূহ"}
-          {teacher.experience ? ` · ${teacher.experience}` : ""}
-        </span>
-
-        <span className="inline-flex items-center gap-1 shrink-0 font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200">
-          <Star size={12} className="fill-amber-400 text-amber-500" />
-          {displayRating}
-        </span>
-      </div>
+      </SpotlightCard>
     </motion.article>
   );
 };
@@ -125,7 +129,7 @@ export const TeacherPreviewList: React.FC<TeacherPreviewListProps> = ({
   return (
     <section
       id="tutors"
-      className="py-14 md:py-20 px-4 sm:px-6 bg-slate-50/70 dark:bg-slate-900/30 border-y border-slate-200/70 dark:border-slate-800/70 transition-colors"
+      className="py-16 md:py-22 px-4 sm:px-6 bg-slate-50/70 dark:bg-[#060b16] border-y border-slate-200/70 dark:border-slate-800/80 transition-colors"
     >
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-8">
@@ -133,14 +137,14 @@ export const TeacherPreviewList: React.FC<TeacherPreviewListProps> = ({
             <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide mb-1.5">
               সেরা টিউটর পুল
             </p>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 dark:text-white tracking-tight text-balance">
               যাচাইকৃত শিক্ষকবৃন্দ
             </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <div
-              className="inline-flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-800/90 rounded-xl"
+              className="inline-flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-[#0b1120] border border-transparent dark:border-slate-800 rounded-xl"
               role="group"
               aria-label="শিক্ষক ফিল্টার"
             >
@@ -175,7 +179,7 @@ export const TeacherPreviewList: React.FC<TeacherPreviewListProps> = ({
             </div>
 
             {availableSubjects.length > 0 && (
-              <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-800/90 rounded-xl">
+              <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 dark:bg-[#0b1120] border border-transparent dark:border-slate-800 rounded-xl">
                 <button
                   type="button"
                   onClick={() => setSubjectFilter("all")}

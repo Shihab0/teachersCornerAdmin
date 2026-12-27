@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { collection, onSnapshot, getDocs } from "firebase/firestore";
-import { db, handleFirestoreError, OperationType } from "../lib/firebase";
+import { db, handleFirestoreError, isTransientFirestoreError, OperationType } from "../lib/firebase";
 import { COLLECTIONS } from "../constants";
 
 export interface AreaStat {
@@ -31,6 +31,10 @@ export function useAreaStats(realtime: boolean = true, enabled: boolean = true) 
         },
         (err) => {
           setLoading(false);
+          if (isTransientFirestoreError(err)) {
+            console.warn("Area stats listener waiting for network:", err);
+            return;
+          }
           handleFirestoreError(err, OperationType.LIST, COLLECTIONS.AREA_STATS);
         }
       );
@@ -42,6 +46,10 @@ export function useAreaStats(realtime: boolean = true, enabled: boolean = true) 
         setLoading(false);
       }).catch(err => {
         setLoading(false);
+        if (isTransientFirestoreError(err)) {
+          console.warn("Area stats read deferred (offline/network):", err);
+          return;
+        }
         handleFirestoreError(err, OperationType.GET, COLLECTIONS.AREA_STATS);
       });
     }
