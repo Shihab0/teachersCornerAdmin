@@ -1,7 +1,7 @@
 import { useStore } from "../../store/useStore";
 import { useMemo, type ChangeEvent, type FormEvent } from "react";
 import { Icon } from "../ui/Icon";
-import { Plus, Edit, CheckCircle, PlusCircle, Trash2, ChevronDown } from "lucide-react";
+import { Plus, Edit, CheckCircle, PlusCircle, Trash2, ChevronDown, UserCheck, X } from "lucide-react";
 import { Deal } from "../../types";
 
 import { useRevenue } from "../../hooks/useRevenue";
@@ -151,6 +151,124 @@ export const AddDeal = ({
                     placeholder="যদি থাকে"
                   />
                 </div>
+              </div>
+
+              {/* Optional Shortlist Section */}
+              <div className="bg-white dark:bg-slate-900 rounded-[28px] border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+                <div className="flex justify-between items-center p-5 sm:p-6">
+                  <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-900/20 flex items-center justify-center shrink-0">
+                      <Icon
+                        icon={UserCheck}
+                        size={18}
+                        className={formData.isShortlisted ? "text-amber-600 dark:text-amber-400" : "text-slate-300 dark:text-slate-600"}
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="block text-xs font-black text-slate-700 dark:text-slate-200">
+                        শর্টলিস্ট করবেন? (অপশনাল)
+                      </span>
+                      <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        টিক দিলে শর্টলিস্টেড টিউটরের নাম ও নম্বর লিখতে পারবেন
+                      </span>
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    aria-label="শর্টলিস্ট করুন"
+                    className="w-6 h-6 rounded-xl border-slate-300 dark:border-slate-600 text-amber-500 focus:ring-amber-500 dark:bg-slate-800 transition-all cursor-pointer shrink-0 ml-3"
+                    checked={Boolean(formData.isShortlisted)}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      const existing = Array.isArray(formData.shortlistedCandidates) && formData.shortlistedCandidates.length > 0
+                        ? formData.shortlistedCandidates
+                        : [{ name: "", phone: "" }];
+                      setFormData({
+                        ...formData,
+                        isShortlisted: checked,
+                        shortlistedCandidates: checked ? existing : [{ name: "", phone: "" }],
+                      });
+                    }}
+                  />
+                </div>
+
+                {formData.isShortlisted && (
+                  <div className="px-5 sm:px-6 pb-5 sm:pb-6 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3 bg-amber-50/30 dark:bg-amber-950/10">
+                    {(Array.isArray(formData.shortlistedCandidates) && formData.shortlistedCandidates.length > 0
+                      ? formData.shortlistedCandidates
+                      : [{ name: "", phone: "" }]
+                    ).map((candidate: { name: string; phone: string }, idx: number) => (
+                      <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                        <div className="sm:col-span-6">
+                          <input
+                            type="text"
+                            value={candidate.name || ""}
+                            onChange={(e) => {
+                              const list = [...(formData.shortlistedCandidates || [{ name: "", phone: "" }])];
+                              list[idx] = { ...list[idx], name: e.target.value };
+                              setFormData({ ...formData, shortlistedCandidates: list });
+                            }}
+                            placeholder={`শর্টলিস্টেড নাম ${idx + 1} (অপশনাল)`}
+                            className="w-full p-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-semibold focus:ring-4 focus:ring-amber-500/10 focus:border-amber-500 dark:text-white outline-none transition-all"
+                          />
+                        </div>
+                        <div className={formData.shortlistedCandidates?.length > 1 ? "sm:col-span-5" : "sm:col-span-6"}>
+                          <input
+                            type="tel"
+                            value={candidate.phone || ""}
+                            onChange={(e) => {
+                              const list = [...(formData.shortlistedCandidates || [{ name: "", phone: "" }])];
+                              list[idx] = { ...list[idx], phone: e.target.value };
+                              setFormData({ ...formData, shortlistedCandidates: list });
+                            }}
+                            placeholder="মোবাইল নম্বর (অপশনাল)"
+                            className="w-full p-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-semibold focus:ring-4 focus:ring-amber-500/10 focus:border-amber-500 dark:text-white outline-none transition-all"
+                          />
+                        </div>
+                        {formData.shortlistedCandidates?.length > 1 && (
+                          <div className="sm:col-span-1 flex justify-end">
+                            <button
+                              type="button"
+                              aria-label="প্রার্থী মুছুন"
+                              onClick={() => {
+                                const list = (formData.shortlistedCandidates || []).filter((_: any, i: number) => i !== idx);
+                                setFormData({
+                                  ...formData,
+                                  shortlistedCandidates: list.length > 0 ? list : [{ name: "", phone: "" }],
+                                });
+                              }}
+                              className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-900/40 flex items-center justify-center transition-colors cursor-pointer"
+                            >
+                              <X size={16} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const list = Array.isArray(formData.shortlistedCandidates)
+                            ? [...formData.shortlistedCandidates]
+                            : [{ name: "", phone: "" }];
+                          setFormData({
+                            ...formData,
+                            shortlistedCandidates: [...list, { name: "", phone: "" }],
+                          });
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/60 text-xs font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-colors cursor-pointer"
+                      >
+                        <Plus size={14} />
+                        <span>আরও নাম যোগ করুন</span>
+                      </button>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        হোমপেজ মারকিতে শুধু নাম দেখাবে, নম্বর গোপন থাকবে।
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 

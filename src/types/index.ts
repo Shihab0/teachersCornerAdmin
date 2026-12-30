@@ -3,6 +3,11 @@ export interface HistoryEntry {
   log: string;
 }
 
+export interface ShortlistedCandidate {
+  name: string;
+  phone?: string;
+}
+
 export interface Deal {
   id: string;
   tuitionId: string;
@@ -24,6 +29,9 @@ export interface Deal {
   paidAmount?: number;
   tuitionStatus: "Processing" | "Running" | "Confirmed" | "Rejected" | "Cancelled";
   commissionStatus: "Pending" | "Partial" | "Paid" | "Free" | "Rejected";
+  isShortlisted?: boolean;
+  shortlistedCandidates?: ShortlistedCandidate[];
+  shortlistedNames?: string[];
   collectedBy: string | null;
   createdAt: number;
   updatedAt: number;

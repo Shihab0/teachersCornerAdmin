@@ -167,6 +167,7 @@ import { useAreaStats } from "../../hooks/useAreaStats";
 import { useBlogPostBySlug, useBlogPosts } from "../../hooks/useBlogPosts";
 import { useStore } from "../../store/useStore";
 import { Deal } from "../../types";
+import { RecentTuitionMarquee } from "../public/RecentTuitionMarquee";
 import kishoreganjCampusImg from "../../assets/images/kishoreganj_campus_trust.webp";
 const heroMentoringImg = "/images/hero-mentoring.webp";
 
@@ -992,6 +993,9 @@ export const Login = ({
           </div>
         </div>
       )}
+
+      {/* Recent Tuition Entries, Processing & Shortlisted Marquee */}
+      <RecentTuitionMarquee deals={deals} />
 
       {/* Why Choose Us Bento Grid & 3-Step Flow */}
       <Suspense fallback={null}>

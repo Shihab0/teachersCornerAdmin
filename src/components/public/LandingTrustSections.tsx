@@ -271,9 +271,12 @@ export const WhyChooseUsBento: React.FC<{ onRequestTutor: () => void }> = ({
 };
 
 export const SuccessStoriesSection: React.FC<{ deals: Deal[] }> = ({ deals }) => {
-  if (!deals || deals.length === 0) return null;
+  const completedDeals = (deals || []).filter(
+    (d) => d.tuitionStatus === "Confirmed" || d.tuitionStatus === "Running"
+  );
+  if (completedDeals.length === 0) return null;
 
-  const recentDeals = deals.slice(0, 4);
+  const recentDeals = completedDeals.slice(0, 4);
 
   return (
     <section
@@ -353,7 +356,7 @@ export const SuccessStoriesSection: React.FC<{ deals: Deal[] }> = ({ deals }) =>
             transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-5 flex justify-center lg:justify-end"
           >
-            <TuitionUpdatePost deals={deals} hideDownload={true} />
+            <TuitionUpdatePost deals={completedDeals} hideDownload={true} />
           </motion.div>
         </div>
       </div>

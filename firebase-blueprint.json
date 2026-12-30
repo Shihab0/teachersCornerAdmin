@@ -56,6 +56,9 @@
         "tuitionStatus": { "type": "string" },
         "commissionStatus": { "type": "string" },
         "collectedBy": { "type": "string" },
+        "isShortlisted": { "type": "boolean" },
+        "shortlistedCandidates": { "type": "array" },
+        "shortlistedNames": { "type": "array" },
         "createdAt": { "type": "number" },
         "updatedAt": { "type": "number" },
         "history": { "type": "array" }
@@ -126,7 +129,7 @@
     },
     "DealPublic": {
       "title": "DealPublic",
-      "description": "Sanitized confirmed/running tuition deals displayed on public homepage",
+      "description": "Sanitized processing, confirmed, and running tuition deals displayed on public homepage",
       "type": "object",
       "properties": {
         "tuitionId": { "type": "string", "maxLength": 100 },
@@ -135,6 +138,8 @@
         "subjects": { "type": "string", "maxLength": 300 },
         "location": { "type": "string", "maxLength": 200 },
         "tuitionStatus": { "type": "string" },
+        "isShortlisted": { "type": "boolean" },
+        "shortlistedNames": { "type": "array" },
         "selectionDate": { "type": "string" },
         "updatedAt": { "type": "number" }
       }

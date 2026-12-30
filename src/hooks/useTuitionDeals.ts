@@ -156,12 +156,12 @@ export const useTuitionDeals = () => {
 
     const baseRef = collection(db, COLLECTIONS.DEALS);
     
-    // Read from the new public collection for the landing page
+    // Read from the public collection for the landing page marquee & success stories
     const publicRef = collection(db, COLLECTIONS.DEALS_PUBLIC);
     const qPublicDeals = query(
       publicRef,
       orderBy("updatedAt", "desc"),
-      limit(5)
+      limit(50)
     );
     
     const unsubPublic = onSnapshot(qPublicDeals, (snapshot) => {
@@ -176,7 +176,12 @@ export const useTuitionDeals = () => {
           subjects: raw.subjects || raw.details || "",
           location: raw.location || "",
           tuitionStatus: raw.tuitionStatus || "Confirmed",
-          selectionDate: raw.selectionDate || ""
+          isShortlisted: Boolean(raw.isShortlisted),
+          shortlistedNames: Array.isArray(raw.shortlistedNames)
+            ? raw.shortlistedNames.filter((n): n is string => typeof n === "string" && Boolean(n.trim()))
+            : [],
+          selectionDate: raw.selectionDate || "",
+          updatedAt: raw.updatedAt || 0
         } as Deal;
       });
       setPublicDeals(data);

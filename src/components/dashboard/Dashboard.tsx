@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Icon } from "../ui/Icon";
 import {
   Search,
@@ -22,6 +22,7 @@ import {
   Copy,
   TrendingUp,
   ArrowUpDown,
+  RefreshCw,
 } from "lucide-react";
 import { Deal, HistoryEntry } from "../../types";
 import { cn } from "../../lib/utils";
@@ -48,6 +49,7 @@ export const Dashboard = ({
   const { exportToCSV, exportToPDF } = useTuitionDeals();
   const {
     deals,
+    publicDeals,
     searchQuery,
     setSearchQuery,
     filterTuitionStatus,
@@ -60,6 +62,108 @@ export const Dashboard = ({
   const [expandedCardId, setExpandedCardId] = useState<string | null>(null);
   const [showNotifications, setShowNotifications] = useState(false);
   const [sortBy, setSortBy] = useState<"recent" | "oldest" | "id_asc" | "id_desc">("recent");
+  const [isSyncingPublic, setIsSyncingPublic] = useState(false);
+  const autoSyncedIdsRef = useRef<Set<string>>(new Set());
+
+  const getPublicShortlistedNames = (deal: Deal) =>
+    deal.isShortlisted
+      ? (deal.shortlistedNames && deal.shortlistedNames.length > 0
+          ? deal.shortlistedNames
+          : (deal.shortlistedCandidates || [])
+              .map((c) => (c.name || "").trim())
+              .filter(Boolean))
+      : [];
+
+  const buildPublicDealPayload = (deal: Deal) => ({
+    tuitionId: deal.tuitionId || "",
+    tutorName: deal.tutorName || "",
+    studentClass: deal.studentClass || "",
+    subjects: deal.subjects || deal.details || "",
+    location: deal.location || "",
+    tuitionStatus: deal.tuitionStatus,
+    isShortlisted: Boolean(deal.isShortlisted),
+    shortlistedNames: getPublicShortlistedNames(deal),
+    selectionDate: deal.selectionDate || "",
+    updatedAt: deal.updatedAt || deal.createdAt || Date.now(),
+  });
+
+  // Automatically sync any Processing or shortlisted deals that are missing or stale in tc_deals_public
+  useEffect(() => {
+    if (deals.length === 0) return;
+    const publicById = new Map(publicDeals.map((d) => [d.id, d]));
+
+    const missingOrStale = deals
+      .filter((d) => {
+        if (d.tuitionStatus === "Rejected" || d.tuitionStatus === "Cancelled") return false;
+        if (d.tuitionStatus !== "Processing" && !d.isShortlisted) return false;
+        if (autoSyncedIdsRef.current.has(d.id)) return false;
+        const pub = publicById.get(d.id);
+        if (!pub) return true;
+        if (pub.tuitionStatus !== d.tuitionStatus) return true;
+        if ((pub.tutorName || "") !== (d.tutorName || "")) return true;
+        if (Boolean(pub.isShortlisted) !== Boolean(d.isShortlisted)) return true;
+        const localNames = getPublicShortlistedNames(d).join("|");
+        const pubNames = (pub.shortlistedNames || []).join("|");
+        return localNames !== pubNames;
+      })
+      .slice(0, 20);
+
+    if (missingOrStale.length === 0) return;
+
+    missingOrStale.forEach((d) => autoSyncedIdsRef.current.add(d.id));
+
+    (async () => {
+      try {
+        const { doc, setDoc } = await import("firebase/firestore");
+        const { db } = await import("../../lib/firebase");
+        const { COLLECTIONS } = await import("../../constants");
+        for (const deal of missingOrStale) {
+          await setDoc(doc(db, COLLECTIONS.DEALS_PUBLIC, deal.id), buildPublicDealPayload(deal));
+        }
+      } catch (err) {
+        console.warn("Auto public deal sync skipped:", err);
+      }
+    })();
+  }, [deals.length, publicDeals.length]);
+
+  const handleSyncPublicDeals = async () => {
+    setIsSyncingPublic(true);
+    try {
+      const { doc, setDoc } = await import("firebase/firestore");
+      const { db, handleFirestoreError, OperationType } = await import("../../lib/firebase");
+      const { COLLECTIONS } = await import("../../constants");
+      const { toast } = await import("sonner");
+
+      const activeDeals = deals.filter(
+        (d) =>
+          (d.tuitionStatus === "Processing" || d.isShortlisted) &&
+          d.tuitionStatus !== "Rejected" &&
+          d.tuitionStatus !== "Cancelled"
+      );
+      const latestConfirmedDeals = [...deals]
+        .filter((d) => d.tuitionStatus === "Confirmed" || d.tuitionStatus === "Running")
+        .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0))
+        .slice(0, 20);
+
+      const deduped = new Map<string, Deal>();
+      [...activeDeals, ...latestConfirmedDeals].forEach((d) => deduped.set(d.id, d));
+      const toSync = Array.from(deduped.values());
+
+      for (const deal of toSync) {
+        try {
+          await setDoc(doc(db, COLLECTIONS.DEALS_PUBLIC, deal.id), buildPublicDealPayload(deal));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.WRITE, `${COLLECTIONS.DEALS_PUBLIC}/${deal.id}`);
+        }
+      }
+      toast.success(`${toSync.length}টি টিউশন পাবলিক মারকিতে সিঙ্ক হয়েছে!`);
+    } catch {
+      const { toast } = await import("sonner");
+      toast.error("পাবলিক সিঙ্ক করতে সমস্যা হয়েছে।");
+    } finally {
+      setIsSyncingPublic(false);
+    }
+  };
 
   const tutorCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -333,6 +437,15 @@ Call or WhatsApp - 01700000000 (Your Number)
               >
                 <Icon icon={Download} size={12} className="mr-2" /> PDF
               </button>
+              <button
+                type="button"
+                onClick={handleSyncPublicDeals}
+                disabled={isSyncingPublic}
+                className="bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-3.5 py-2.5 rounded-xl text-[10px] font-black flex items-center active:scale-95 uppercase tracking-widest disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+                title="সর্বশেষ প্রসেসিং/শর্টলিস্টেড টিউশন পাবলিক হোমপেজের মারকিতে সিঙ্ক করুন"
+              >
+                <RefreshCw size={12} className={cn("mr-1.5", isSyncingPublic && "animate-spin")} /> Sync
+              </button>
             </div>
 
             <div className="flex items-center gap-2 bg-white dark:bg-slate-800 border-2 border-slate-100 dark:border-slate-800 rounded-xl px-3 shadow-sm hover:border-slate-200 dark:hover:border-slate-700 transition-all shrink-0">
@@ -462,6 +575,34 @@ Call or WhatsApp - 01700000000 (Your Number)
                         </span>
                       )}
                     </div>
+
+                    {deal.isShortlisted && deal.shortlistedCandidates && deal.shortlistedCandidates.length > 0 && (
+                      <div className="mb-4 p-4 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/40 space-y-2">
+                        <div className="text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-400">
+                          শর্টলিস্টেড প্রার্থী ({deal.shortlistedCandidates.length})
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {deal.shortlistedCandidates.map((c, idx) => (
+                            <div
+                              key={`${deal.id}-sl-${idx}`}
+                              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-200/70 dark:border-amber-800/50 text-xs font-bold text-slate-800 dark:text-slate-200"
+                            >
+                              <span>{c.name || "নাম উল্লেখ নেই"}</span>
+                              {c.phone && (
+                                <a
+                                  href={`tel:${c.phone}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-mono tabular-nums hover:underline"
+                                >
+                                  <Phone size={11} />
+                                  {c.phone}
+                                </a>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
                     <div className="bg-slate-50 dark:bg-slate-950/50 p-5 rounded-[28px] border border-slate-100 dark:border-slate-800 mb-5">
                       <div className="flex justify-between items-center mb-4">

@@ -149,6 +149,8 @@ export default function App() {
     tuitionStatus: "Processing",
     commissionStatus: "Pending",
     isTutorNotSelected: false,
+    isShortlisted: false,
+    shortlistedCandidates: [{ name: "", phone: "" }],
   });
   const [idError, setIdError] = useState("");
 
@@ -278,6 +280,18 @@ export default function App() {
     }
     setIdError("");
 
+    const cleanedShortlisted = formData.isShortlisted
+      ? (formData.shortlistedCandidates || [])
+          .map((c: { name?: string; phone?: string }) => ({
+            name: (c.name || "").trim(),
+            phone: (c.phone || "").trim(),
+          }))
+          .filter((c: { name: string; phone: string }) => c.name || c.phone)
+      : [];
+    const shortlistedNames = cleanedShortlisted
+      .map((c: { name: string }) => c.name)
+      .filter((name: string) => Boolean(name));
+
     const payload = {
       ...formData,
       tuitionId: finalTuitionId,
@@ -285,6 +299,9 @@ export default function App() {
       tutorPhone: formData.isTutorNotSelected ? "" : formData.tutorPhone,
       commission: Number(formData.commission),
       paidAmount: Number(formData.paidAmount || 0),
+      isShortlisted: Boolean(formData.isShortlisted),
+      shortlistedCandidates: cleanedShortlisted,
+      shortlistedNames,
       updatedAt: Date.now(),
     };
 
@@ -329,17 +346,23 @@ export default function App() {
         toast.success("নতুন টিউশন সফলভাবে যোগ করা হয়েছে!");
       }
 
-      // Sync public deal
+      // Sync public deal (keep Processing/Confirmed/Running for marquee & success stories; never include phone numbers)
       if (targetId) {
         const publicRef = doc(db, COLLECTIONS.DEALS_PUBLIC, targetId);
-        if (payload.tuitionStatus === "Confirmed" || payload.tuitionStatus === "Running") {
+        const isPublicStatus =
+          payload.tuitionStatus === "Processing" ||
+          payload.tuitionStatus === "Confirmed" ||
+          payload.tuitionStatus === "Running";
+        if (isPublicStatus) {
           await setDoc(publicRef, {
             tuitionId: payload.tuitionId || "",
             tutorName: payload.tutorName || "",
             studentClass: payload.studentClass || "",
             subjects: payload.subjects || payload.details || "",
             location: payload.location || "",
-            tuitionStatus: payload.tuitionStatus || "Confirmed",
+            tuitionStatus: payload.tuitionStatus || "Processing",
+            isShortlisted: Boolean(payload.isShortlisted),
+            shortlistedNames: payload.shortlistedNames || [],
             selectionDate: payload.selectionDate || "",
             updatedAt: Date.now()
           });
@@ -378,9 +401,12 @@ export default function App() {
         selectionDate: "",
         confirmDate: "",
         commission: "",
+        paidAmount: "0",
         tuitionStatus: "Processing",
         commissionStatus: "Pending",
         isTutorNotSelected: false,
+        isShortlisted: false,
+        shortlistedCandidates: [{ name: "", phone: "" }],
       });
       setIsEditing(false);
       setEditId(null);
@@ -415,6 +441,11 @@ export default function App() {
       tuitionStatus: deal.tuitionStatus || "Processing",
       commissionStatus: deal.commissionStatus || "Pending",
       isTutorNotSelected: deal.tutorName === "এখনো সিলেক্ট হয়নি",
+      isShortlisted: Boolean(deal.isShortlisted),
+      shortlistedCandidates:
+        deal.shortlistedCandidates && deal.shortlistedCandidates.length > 0
+          ? deal.shortlistedCandidates.map((c) => ({ name: c.name || "", phone: c.phone || "" }))
+          : [{ name: "", phone: "" }],
     });
     setIdError("");
     setIsEditing(true);
@@ -427,6 +458,7 @@ export default function App() {
       const deal = deals.find(d => d.id === id);
       const updates: any = { 
         tuitionStatus: newStatus,
+        updatedAt: Date.now(),
         history: [
           ...(deal?.history || []),
           { date: new Date().toISOString(), log: `টিউশন স্ট্যাটাস পরিবর্তন: ${newStatus}` }
@@ -439,8 +471,19 @@ export default function App() {
 
       // Sync public deal
       const publicRef = doc(db, COLLECTIONS.DEALS_PUBLIC, id);
-      if (newStatus === "Confirmed" || newStatus === "Running") {
+      const isPublicStatus =
+        newStatus === "Processing" ||
+        newStatus === "Confirmed" ||
+        newStatus === "Running";
+      if (isPublicStatus) {
         if (deal) {
+          const publicShortlistedNames = deal.isShortlisted
+            ? (deal.shortlistedNames && deal.shortlistedNames.length > 0
+                ? deal.shortlistedNames
+                : (deal.shortlistedCandidates || [])
+                    .map((c) => (c.name || "").trim())
+                    .filter(Boolean))
+            : [];
           await setDoc(publicRef, {
             tuitionId: deal.tuitionId || "",
             tutorName: deal.tutorName || "",
@@ -448,6 +491,8 @@ export default function App() {
             subjects: deal.subjects || deal.details || "",
             location: deal.location || "",
             tuitionStatus: newStatus,
+            isShortlisted: Boolean(deal.isShortlisted),
+            shortlistedNames: publicShortlistedNames,
             selectionDate: deal.selectionDate || "",
             updatedAt: Date.now()
           }, { merge: true });
