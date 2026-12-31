@@ -181,6 +181,7 @@ export const useTuitionDeals = () => {
             ? raw.shortlistedNames.filter((n): n is string => typeof n === "string" && Boolean(n.trim()))
             : [],
           selectionDate: raw.selectionDate || "",
+          createdAt: raw.createdAt || raw.updatedAt || 0,
           updatedAt: raw.updatedAt || 0
         } as Deal;
       });

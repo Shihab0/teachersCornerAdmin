@@ -354,6 +354,7 @@ export default function App() {
           payload.tuitionStatus === "Confirmed" ||
           payload.tuitionStatus === "Running";
         if (isPublicStatus) {
+          const existingCreatedAt = isEditing && editId ? deals.find((d) => d.id === editId)?.createdAt : undefined;
           await setDoc(publicRef, {
             tuitionId: payload.tuitionId || "",
             tutorName: payload.tutorName || "",
@@ -364,6 +365,7 @@ export default function App() {
             isShortlisted: Boolean(payload.isShortlisted),
             shortlistedNames: payload.shortlistedNames || [],
             selectionDate: payload.selectionDate || "",
+            createdAt: existingCreatedAt || Date.now(),
             updatedAt: Date.now()
           });
         } else {
@@ -494,6 +496,7 @@ export default function App() {
             isShortlisted: Boolean(deal.isShortlisted),
             shortlistedNames: publicShortlistedNames,
             selectionDate: deal.selectionDate || "",
+            createdAt: deal.createdAt || deal.updatedAt || Date.now(),
             updatedAt: Date.now()
           }, { merge: true });
         }

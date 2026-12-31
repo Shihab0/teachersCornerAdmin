@@ -274,7 +274,10 @@ export const SuccessStoriesSection: React.FC<{ deals: Deal[] }> = ({ deals }) =>
   const completedDeals = (deals || []).filter(
     (d) => d.tuitionStatus === "Confirmed" || d.tuitionStatus === "Running"
   );
-  if (completedDeals.length === 0) return null;
+  const recentFiveDeals = [...(deals || [])]
+    .sort((a, b) => (b.createdAt || b.updatedAt || 0) - (a.createdAt || a.updatedAt || 0))
+    .slice(0, 5);
+  if (completedDeals.length === 0 && recentFiveDeals.length === 0) return null;
 
   const recentDeals = completedDeals.slice(0, 4);
 
@@ -356,7 +359,7 @@ export const SuccessStoriesSection: React.FC<{ deals: Deal[] }> = ({ deals }) =>
             transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-5 flex justify-center lg:justify-end"
           >
-            <TuitionUpdatePost deals={completedDeals} hideDownload={true} />
+            <TuitionUpdatePost deals={recentFiveDeals} hideDownload={true} />
           </motion.div>
         </div>
       </div>

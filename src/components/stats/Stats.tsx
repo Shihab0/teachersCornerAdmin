@@ -88,8 +88,7 @@ export const Stats: React.FC<StatsProps> = ({ deals, teachers }) => {
       .slice(0, 3);
 
     const recentTuitions = [...deals]
-      .filter(d => d.tuitionStatus === "Confirmed" || d.tuitionStatus === "Running")
-      .sort((a, b) => b.createdAt - a.createdAt)
+      .sort((a, b) => (b.createdAt || b.updatedAt || 0) - (a.createdAt || a.updatedAt || 0))
       .slice(0, 5);
 
     // Monthly Trends Data
@@ -723,12 +722,21 @@ export const Stats: React.FC<StatsProps> = ({ deals, teachers }) => {
       </div>
 
       {stats.recentTuitions.length > 0 && (
-        <div className="bg-white dark:bg-slate-900 p-10 md:p-12 rounded-[56px] shadow-sm border border-slate-100 dark:border-slate-800 transition-colors">
-          <div className="text-[13px] font-black text-slate-800 dark:text-slate-200 mb-10 flex items-center gap-4 uppercase tracking-[0.2em]">
-            <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-2xl border border-amber-200 dark:border-amber-800/20">
-              <Award size={22} className="text-amber-600 dark:text-amber-400" />
+        <div className="bg-white dark:bg-slate-900 p-6 sm:p-10 md:p-12 rounded-[36px] sm:rounded-[48px] shadow-sm border border-slate-100 dark:border-slate-800 transition-colors">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
+            <div className="flex items-center gap-3.5">
+              <div className="p-2.5 bg-emerald-50 dark:bg-emerald-900/25 rounded-2xl border border-emerald-100 dark:border-emerald-800/30">
+                <Award size={20} className="text-emerald-600 dark:text-emerald-400" />
+              </div>
+              <div>
+                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">
+                  সর্বশেষ ৫ টিউশন আপডেট কার্ড
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  কার্ডে ক্লিক করলেই ছবি (PNG) হিসেবে ডাউনলোড হবে
+                </p>
+              </div>
             </div>
-            Last 5 Tuition Updates
           </div>
           <TuitionUpdatePost deals={stats.recentTuitions} />
         </div>

@@ -84,6 +84,7 @@ export const Dashboard = ({
     isShortlisted: Boolean(deal.isShortlisted),
     shortlistedNames: getPublicShortlistedNames(deal),
     selectionDate: deal.selectionDate || "",
+    createdAt: deal.createdAt || deal.updatedAt || Date.now(),
     updatedAt: deal.updatedAt || deal.createdAt || Date.now(),
   });
 
