@@ -160,27 +160,26 @@ service cloud.firestore {
     // Collection Rules
 
     // 1. Teachers Collection
+    // Public registration and OTP-verified profile read/update run through
+    // the server-side teacher-profile function (privileged access, OTP
+    // token verified there). Clients may only list/get Approved teachers
+    // for the public preview; all writes require an admin.
     match /artifacts/{appId}/public/data/tc_teachers/{docId} {
-      allow create: if isValidId(docId) && isValidTeacherCreate();
-      allow get: if isValidId(docId);
+      allow create: if isAdmin() && isValidId(docId) && isValidTeacherCreate();
+      allow get: if isValidId(docId) && (isAdmin() || resource.data.status == "Approved");
       allow list: if isAdmin() || resource.data.status == "Approved";
-      allow update: if isValidId(docId) && isValidTeacherUpdate();
+      allow update: if isAdmin() && isValidId(docId) && isValidTeacherUpdate();
       allow delete: if isAdmin() && isValidId(docId);
     }
 
     // 1a. Public Teacher Status (Sanitized)
+    // Readable for the public status checker, but writable only by admins
+    // and the server-side teacher-profile function. Previously anyone
+    // could overwrite any phone number's status without authentication.
     match /artifacts/{appId}/public/data/tc_teacher_public_status/{phone} {
       allow get: if isValidId(phone);
       allow list: if isAdmin() || (request.query.limit != null && request.query.limit <= 5);
-      allow write: if isValidId(phone) && (isAdmin() || (
-        request.resource.data.keys().hasAll(['phone', 'applications']) &&
-        request.resource.data.keys().hasOnly(['phone', 'applications']) &&
-        request.resource.data.phone == phone &&
-        request.resource.data.phone is string &&
-        request.resource.data.phone.size() <= 20 &&
-        request.resource.data.applications is list &&
-        request.resource.data.applications.size() <= 20
-      ));
+      allow write: if isAdmin() && isValidId(phone);
     }
 
     // 1b. Teacher Auth State (Admin-only; OTP generation & verification run strictly on server)

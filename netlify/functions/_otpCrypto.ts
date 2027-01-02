@@ -5,18 +5,22 @@ export const VERIFIED_TOKEN_VALIDITY_MS = 30 * 60 * 1000;
 export const MAX_OTP_ATTEMPTS = 3;
 
 const globalState = globalThis as unknown as {
-  __tcOtpSecret?: string;
   __tcOtpAttempts?: Map<string, number>;
   __tcOtpConsumed?: Map<string, number>;
 };
 
+export function isOtpSigningConfigured(): boolean {
+  return (process.env.OTP_SIGNING_SECRET || "").trim().length >= 32;
+}
+
 function getSigningSecret(): string {
   const configured = (process.env.OTP_SIGNING_SECRET || "").trim();
-  if (configured) return configured;
-  if (!globalState.__tcOtpSecret) {
-    globalState.__tcOtpSecret = crypto.randomBytes(32).toString("hex");
+  if (configured.length < 32) {
+    // Fail closed: a per-instance random secret would make challenges
+    // unverifiable across serverless instances and silently weaken OTP.
+    throw new Error("OTP_SIGNING_SECRET is not configured");
   }
-  return globalState.__tcOtpSecret;
+  return configured;
 }
 
 function getAttemptMap(): Map<string, number> {
@@ -200,4 +204,38 @@ export function verifyOtpChallenge(
     verifiedToken: `${verifiedPayload}.${verifiedSig}`,
     expiresAt: verifiedExpiresAt,
   };
+}
+
+/**
+ * Verifies a token issued by verifyOtpChallenge. Server-side endpoints that
+ * act on a teacher's behalf must call this instead of trusting the client.
+ */
+export function verifyVerifiedToken(
+  phone: string,
+  verifiedToken: string
+): { ok: true } | { ok: false; status: number; error: string } {
+  const parts = (verifiedToken || "").split(".");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) {
+    return { ok: false, status: 401, error: "OTP ভেরিফিকেশন প্রয়োজন। আবার OTP দিয়ে যাচাই করুন।" };
+  }
+  const [encoded, providedSig] = parts;
+  if (!safeEqual(providedSig, signData(encoded))) {
+    return { ok: false, status: 401, error: "ভেরিফিকেশন সেশন অবৈধ। আবার OTP দিয়ে যাচাই করুন।" };
+  }
+  let payload: { typ?: string; phone?: string; expiresAt?: number };
+  try {
+    payload = JSON.parse(base64UrlDecode(encoded));
+  } catch {
+    return { ok: false, status: 401, error: "ভেরিফিকেশন ডেটা পড়া যায়নি। আবার OTP দিয়ে যাচাই করুন।" };
+  }
+  if (payload.typ !== "otp_verified" || typeof payload.expiresAt !== "number") {
+    return { ok: false, status: 401, error: "ভেরিফিকেশন টোকেন অসম্পূর্ণ। আবার OTP দিয়ে যাচাই করুন।" };
+  }
+  if (payload.phone !== phone) {
+    return { ok: false, status: 403, error: "এই ভেরিফিকেশন এই মোবাইল নম্বরের জন্য নয়।" };
+  }
+  if (Date.now() > payload.expiresAt) {
+    return { ok: false, status: 410, error: "ভেরিফিকেশনের মেয়াদ শেষ হয়ে গেছে। আবার OTP দিয়ে যাচাই করুন।" };
+  }
+  return { ok: true };
 }

@@ -8,6 +8,7 @@ import {
   normalizeBdPhone,
   verifyOtpChallenge,
 } from "./netlify/functions/_otpCrypto";
+import teacherProfileHandler from "./netlify/functions/teacher-profile";
 
 dotenv.config();
 
@@ -130,7 +131,32 @@ async function startServer() {
     next();
   });
 
+  // Teacher CV payloads can include base64 photos, so this route gets a
+  // larger limit than the OTP endpoints.
+  app.use("/api/teacher-profile", express.json({ limit: "3mb" }));
   app.use(express.json({ limit: "16kb" }));
+
+  app.post("/api/teacher-profile", async (req, res) => {
+    try {
+      const headers = new Headers();
+      for (const [key, value] of Object.entries(req.headers)) {
+        if (typeof value === "string") headers.set(key, value);
+      }
+      headers.set("content-type", "application/json");
+      const response = await teacherProfileHandler(
+        new Request("http://localhost/api/teacher-profile", {
+          method: "POST",
+          headers,
+          body: JSON.stringify(req.body ?? {}),
+        })
+      );
+      res.status(response.status);
+      response.headers.forEach((value, key) => res.setHeader(key, value));
+      res.send(await response.text());
+    } catch {
+      res.status(500).json({ success: false, error: "সার্ভার ত্রুটি হয়েছে।" });
+    }
+  });
 
   // BulkSMSBD Server-Side OTP Dispatch Endpoint (No Sandbox/Client Bypass)
   app.post("/api/otp/send", async (req, res) => {

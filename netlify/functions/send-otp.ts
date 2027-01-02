@@ -1,6 +1,7 @@
 import {
   createOtpChallenge,
   generateServerOtp,
+  isOtpSigningConfigured,
   normalizeBdPhone,
 } from "./_otpCrypto";
 
@@ -100,6 +101,13 @@ export default async (req: Request): Promise<Response> => {
       return jsonResponse(
         { error: "সঠিক ১১-ডিজিটের বাংলাদেশি মোবাইল নম্বর দিন।" },
         400
+      );
+    }
+
+    if (!isOtpSigningConfigured()) {
+      return jsonResponse(
+        { success: false, error: "সার্ভার কনফিগারেশন সম্পূর্ণ নয়। অনুগ্রহ করে অ্যাডমিনকে জানান।" },
+        503
       );
     }
 

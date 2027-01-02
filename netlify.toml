@@ -24,6 +24,12 @@
   force = true
 
 [[redirects]]
+  from = "/api/teacher-profile"
+  to = "/.netlify/functions/teacher-profile"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/sitemap.xml"
   to = "/.netlify/functions/sitemap"
   status = 200

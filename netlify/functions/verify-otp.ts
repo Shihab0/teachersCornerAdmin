@@ -1,4 +1,4 @@
-import { normalizeBdPhone, verifyOtpChallenge } from "./_otpCrypto";
+import { isOtpSigningConfigured, normalizeBdPhone, verifyOtpChallenge } from "./_otpCrypto";
 
 const MAX_BODY_CHARS = 16 * 1024;
 
@@ -16,6 +16,13 @@ function jsonResponse(payload: Record<string, unknown>, status = 200): Response 
 export default async (req: Request): Promise<Response> => {
   if (req.method !== "POST") {
     return jsonResponse({ error: "Method not allowed" }, 405);
+  }
+
+  if (!isOtpSigningConfigured()) {
+    return jsonResponse(
+      { success: false, error: "সার্ভার কনফিগারেশন সম্পূর্ণ নয়। অনুগ্রহ করে অ্যাডমিনকে জানান।" },
+      503
+    );
   }
 
   try {

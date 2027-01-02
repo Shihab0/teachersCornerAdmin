@@ -37,7 +37,7 @@ interface TeacherStatusModalProps {
   isOpen: boolean;
   onClose: () => void;
   onOpenNewTeacherModal: () => void;
-  onEditTeacher?: (teacher: Teacher) => void;
+  onEditTeacher?: (teacher: Teacher, verifiedToken: string, verifiedPhone: string) => void;
 }
 
 interface PublicTeacherStatus {
@@ -104,10 +104,19 @@ export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
     }
   }, [isOpen]);
 
-  const loadFullTeacherForDashboard = async (teacherId: string, fallbackSummary?: PublicTeacherStatus) => {
+  const loadFullTeacherForDashboard = async (
+    teacherId: string,
+    fallbackSummary?: PublicTeacherStatus,
+    tokenOverride?: string,
+    phoneOverride?: string
+  ) => {
     setIsLoadingProfile(true);
     try {
-      const full = await fetchFullTeacherProfile(teacherId);
+      const full = await fetchFullTeacherProfile(
+        teacherId,
+        phoneOverride || verifiedPhone || searchedPhone,
+        tokenOverride || verifiedToken
+      );
       if (full) {
         setFullTeacherProfile(full);
       } else if (fallbackSummary) {
@@ -283,7 +292,7 @@ export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
       const chosen = foundTeachers.find((t) => t.id === activeTeacherId) || foundTeachers[0];
       setSubView("dashboard");
       if (chosen) {
-        await loadFullTeacherForDashboard(chosen.id, chosen);
+        await loadFullTeacherForDashboard(chosen.id, chosen, verified.verifiedToken, searchedPhone);
       }
     } catch (error: any) {
       const message = error?.message || "ওটিপি সঠিক নয়।";
@@ -310,9 +319,14 @@ export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
       toast.error("তথ্য লোড হয়নি, আবার চেষ্টা করুন।");
       return;
     }
+    if (!isSessionVerified) {
+      toast.error("ভেরিফিকেশনের মেয়াদ শেষ হয়ে গেছে। আবার OTP দিয়ে যাচাই করুন।");
+      setSubView("otp_verify");
+      return;
+    }
     if (onEditTeacher) {
       onClose();
-      onEditTeacher(fullTeacherProfile);
+      onEditTeacher(fullTeacherProfile, verifiedToken, verifiedPhone);
     }
   };
 
