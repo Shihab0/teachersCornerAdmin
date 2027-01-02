@@ -183,40 +183,9 @@ service cloud.firestore {
       ));
     }
 
-    // 1b. Teacher OTP & Self-Service Dashboard Auth State
+    // 1b. Teacher Auth State (Admin-only; OTP generation & verification run strictly on server)
     match /artifacts/{appId}/public/data/tc_teacher_auth/{phone} {
-      allow get: if isValidId(phone);
-      allow write: if isValidId(phone) && (isAdmin() || (
-        phone.matches('^01[3-9]\\d{8}$') &&
-        request.resource.data.keys().hasAll(['phone']) &&
-        request.resource.data.keys().hasOnly([
-          'phone', 'otpHash', 'expiresAt', 'attempts', 'dailyCount',
-          'dailyResetDate', 'lastSentAt', 'isVerified', 'pinHash', 'updatedAt'
-        ]) &&
-        request.resource.data.phone == phone &&
-        request.resource.data.phone is string &&
-        request.resource.data.phone.size() <= 20 &&
-        (!("dailyCount" in request.resource.data) || (request.resource.data.dailyCount is number && request.resource.data.dailyCount >= 0 && request.resource.data.dailyCount <= 10)) &&
-        (!("attempts" in request.resource.data) || (request.resource.data.attempts is number && request.resource.data.attempts >= 0 && request.resource.data.attempts <= 5)) &&
-        (!("otpHash" in request.resource.data) || (request.resource.data.otpHash is string && request.resource.data.otpHash.size() <= 128)) &&
-        (!("dailyResetDate" in request.resource.data) || (request.resource.data.dailyResetDate is string && request.resource.data.dailyResetDate.size() <= 32)) &&
-        (!("pinHash" in request.resource.data) || (
-          request.resource.data.pinHash is string &&
-          request.resource.data.pinHash.size() <= 128 && (
-            request.resource.data.pinHash == "" ||
-            (resource != null && 'isVerified' in resource.data && resource.data.isVerified == true) ||
-            (resource != null && 'pinHash' in resource.data && request.resource.data.pinHash == resource.data.pinHash)
-          )
-        )) &&
-        (
-          resource == null ||
-          !("dailyResetDate" in resource.data) ||
-          !("dailyResetDate" in request.resource.data) ||
-          resource.data.dailyResetDate != request.resource.data.dailyResetDate ||
-          !("dailyCount" in resource.data) ||
-          (("dailyCount" in request.resource.data) && request.resource.data.dailyCount >= resource.data.dailyCount)
-        )
-      ));
+      allow read, write: if isAdmin() && isValidId(phone);
     }
 
     // 2. Tuition Requests Collection

@@ -74,31 +74,45 @@ export const Dashboard = ({
               .filter(Boolean))
       : [];
 
-  const buildPublicDealPayload = (deal: Deal) => ({
-    tuitionId: deal.tuitionId || "",
-    tutorName: deal.tutorName || "",
-    studentClass: deal.studentClass || "",
-    subjects: deal.subjects || deal.details || "",
-    location: deal.location || "",
-    tuitionStatus: deal.tuitionStatus,
-    isShortlisted: Boolean(deal.isShortlisted),
-    shortlistedNames: getPublicShortlistedNames(deal),
-    selectionDate: deal.selectionDate || "",
-    createdAt: deal.createdAt || deal.updatedAt || Date.now(),
-    updatedAt: deal.updatedAt || deal.createdAt || Date.now(),
-  });
+  const buildPublicDealPayload = (deal: Deal) => {
+    const isClosed =
+      deal.tuitionStatus === "Rejected" || deal.tuitionStatus === "Cancelled";
+    return {
+      tuitionId: deal.tuitionId || "",
+      tutorName: isClosed ? "" : deal.tutorName || "",
+      studentClass: deal.studentClass || "",
+      subjects: deal.subjects || deal.details || "",
+      location: deal.location || "",
+      tuitionStatus: deal.tuitionStatus,
+      isShortlisted: isClosed ? false : Boolean(deal.isShortlisted),
+      shortlistedNames: isClosed ? [] : getPublicShortlistedNames(deal),
+      selectionDate: deal.selectionDate || "",
+      createdAt: deal.createdAt || deal.updatedAt || Date.now(),
+      updatedAt: deal.updatedAt || deal.createdAt || Date.now(),
+    };
+  };
 
-  // Automatically sync any Processing or shortlisted deals that are missing or stale in tc_deals_public
+  // Automatically sync Processing/shortlisted deals and sanitize any missing/stale Rejected/Cancelled closed stubs
   useEffect(() => {
     if (deals.length === 0) return;
     const publicById = new Map(publicDeals.map((d) => [d.id, d]));
 
     const missingOrStale = deals
       .filter((d) => {
-        if (d.tuitionStatus === "Rejected" || d.tuitionStatus === "Cancelled") return false;
-        if (d.tuitionStatus !== "Processing" && !d.isShortlisted) return false;
         if (autoSyncedIdsRef.current.has(d.id)) return false;
         const pub = publicById.get(d.id);
+        const isClosed =
+          d.tuitionStatus === "Rejected" || d.tuitionStatus === "Cancelled";
+        if (isClosed) {
+          if (!pub) return true;
+          return (
+            pub.tuitionStatus !== d.tuitionStatus ||
+            Boolean((pub.tutorName || "").trim()) ||
+            Boolean(pub.isShortlisted) ||
+            (pub.shortlistedNames || []).length > 0
+          );
+        }
+        if (d.tuitionStatus !== "Processing" && !d.isShortlisted) return false;
         if (!pub) return true;
         if (pub.tuitionStatus !== d.tuitionStatus) return true;
         if ((pub.tutorName || "") !== (d.tutorName || "")) return true;
@@ -145,9 +159,15 @@ export const Dashboard = ({
         .filter((d) => d.tuitionStatus === "Confirmed" || d.tuitionStatus === "Running")
         .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0))
         .slice(0, 20);
+      const latestClosedDeals = [...deals]
+        .filter((d) => d.tuitionStatus === "Rejected" || d.tuitionStatus === "Cancelled")
+        .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0))
+        .slice(0, 30);
 
       const deduped = new Map<string, Deal>();
-      [...activeDeals, ...latestConfirmedDeals].forEach((d) => deduped.set(d.id, d));
+      [...activeDeals, ...latestConfirmedDeals, ...latestClosedDeals].forEach((d) =>
+        deduped.set(d.id, d)
+      );
       const toSync = Array.from(deduped.values());
 
       for (const deal of toSync) {
@@ -157,7 +177,7 @@ export const Dashboard = ({
           handleFirestoreError(err, OperationType.WRITE, `${COLLECTIONS.DEALS_PUBLIC}/${deal.id}`);
         }
       }
-      toast.success(`${toSync.length}টি টিউশন পাবলিক মারকিতে সিঙ্ক হয়েছে!`);
+      toast.success(`${toSync.length}টি টিউশন পাবলিক মারকি ও কোড চেকারে সিঙ্ক হয়েছে!`);
     } catch {
       const { toast } = await import("sonner");
       toast.error("পাবলিক সিঙ্ক করতে সমস্যা হয়েছে।");

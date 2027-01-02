@@ -1,3 +1,9 @@
+import {
+  createOtpChallenge,
+  generateServerOtp,
+  normalizeBdPhone,
+} from "./_otpCrypto";
+
 const ALLOWED_SMS_HOSTS = new Set(["bulksmsbd.net", "www.bulksmsbd.net"]);
 const DEFAULT_SMS_API_URL = "https://bulksmsbd.net/api/smsapi";
 
@@ -64,6 +70,7 @@ function jsonResponse(payload: Record<string, unknown>, status = 200): Response 
     headers: {
       "Content-Type": "application/json",
       "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "no-store",
     },
   });
 }
@@ -79,24 +86,15 @@ export default async (req: Request): Promise<Response> => {
       return jsonResponse({ error: "অনুরোধের আকার অনেক বড়।" }, 413);
     }
 
-    let body: { phone?: unknown; otp?: unknown } = {};
+    let body: { phone?: unknown } = {};
     try {
-      body = rawText ? (JSON.parse(rawText) as { phone?: unknown; otp?: unknown }) : {};
+      body = rawText ? (JSON.parse(rawText) as { phone?: unknown }) : {};
     } catch {
       return jsonResponse({ error: "অবৈধ JSON ডেটা।" }, 400);
     }
 
     const rawPhone = typeof body.phone === "string" ? body.phone : "";
-    const rawOtp = typeof body.otp === "string" ? body.otp.trim() : "";
-
-    if (!rawPhone || !rawOtp) {
-      return jsonResponse({ error: "মোবাইল নম্বর এবং ওটিপি আবশ্যক।" }, 400);
-    }
-
-    const digitsOnly = rawPhone.replace(/\D/g, "");
-    const localPhone = digitsOnly.startsWith("880")
-      ? digitsOnly.slice(2)
-      : digitsOnly;
+    const localPhone = normalizeBdPhone(rawPhone);
 
     if (!/^01[3-9]\d{8}$/.test(localPhone)) {
       return jsonResponse(
@@ -105,10 +103,18 @@ export default async (req: Request): Promise<Response> => {
       );
     }
 
-    if (!/^\d{4,6}$/.test(rawOtp)) {
+    const apiKey = (process.env.SMS_API_KEY || "").trim();
+    const senderId = (process.env.SMS_SENDER_ID || "").trim();
+
+    if (!apiKey || !senderId) {
       return jsonResponse(
-        { error: "সঠিক ৪-ডিজিটের ওটিপি কোড প্রয়োজন।" },
-        400
+        {
+          success: false,
+          error:
+            "SMS গেটওয়ে কনফিগার করা নেই। অনুগ্রহ করে অ্যাডমিনকে সার্ভারে SMS_API_KEY ও SMS_SENDER_ID সেট করতে বলুন।",
+          code: "SMS_NOT_CONFIGURED",
+        },
+        503
       );
     }
 
@@ -122,25 +128,13 @@ export default async (req: Request): Promise<Response> => {
 
     const rateError = checkOtpRateLimit(clientIp, localPhone);
     if (rateError) {
-      return jsonResponse({ error: rateError }, 429);
+      return jsonResponse({ success: false, error: rateError }, 429);
     }
 
-    const apiKey = (process.env.SMS_API_KEY || "").trim();
-    const senderId = (process.env.SMS_SENDER_ID || "").trim();
-
-    if (!apiKey || !senderId) {
-      return jsonResponse({
-        success: true,
-        mode: "sandbox",
-        demoOtp: rawOtp,
-        gatewayNotice:
-          "লাইভ SMS পাঠাতে Netlify Environment Variables-এ SMS_API_KEY এবং SMS_SENDER_ID সেট করুন।",
-        message: `OTP কোড প্রস্তুত হয়েছে (${rawOtp})`,
-      });
-    }
-
+    // Generate 4-digit OTP strictly on the server (never accepted from or returned to client)
+    const otp = generateServerOtp();
     const intlPhone = `88${localPhone}`;
-    const smsMessage = `Your Teachers Corner OTP is ${rawOtp}`;
+    const smsMessage = `Your Teachers Corner OTP is ${otp}`;
 
     const url = resolveSafeSmsUrl(process.env.SMS_API_URL);
     url.searchParams.set("api_key", apiKey);
@@ -166,33 +160,36 @@ export default async (req: Request): Promise<Response> => {
     }
 
     if (gatewayCode === 202 || gatewayCode === 200) {
+      const { challengeToken, expiresAt } = createOtpChallenge(localPhone, otp);
       return jsonResponse({
         success: true,
-        mode: "live",
+        challengeToken,
+        expiresAt,
         message: `${localPhone} নম্বরে ৪-ডিজিটের OTP পাঠানো হয়েছে।`,
       });
     }
 
     const ipMatch = gatewayNote.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/);
     const serverIp = ipMatch ? ipMatch[0] : "";
-    const gatewayNotice =
+    const errorMessage =
       gatewayCode === 1032
-        ? `BulkSMSBD প্যানেলে সার্ভার IP${serverIp ? ` (${serverIp})` : ""} Whitelist করা নেই। bulksmsbd.net-এর Phonebook → IP White List থেকে Source IP Checking Disable করলে সরাসরি ফোনে SMS যাবে।`
+        ? `SMS পাঠানো যায়নি: BulkSMSBD প্যানেলে সার্ভার IP${serverIp ? ` (${serverIp})` : ""} Whitelist করা নেই। bulksmsbd.net-এর Phonebook → IP White List থেকে Source IP Checking বন্ধ করুন অথবা IP যোগ করুন।`
         : gatewayNote
-          ? `BulkSMSBD কোড (${gatewayCode}): ${gatewayNote}`
-          : "SMS গেটওয়ে রেসপন্স পাওয়া যায়নি।";
+          ? `SMS পাঠানো যায়নি (BulkSMSBD কোড ${gatewayCode}): ${gatewayNote}`
+          : "SMS গেটওয়ে থেকে সঠিক সাড়া পাওয়া যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।";
 
-    return jsonResponse({
-      success: true,
-      mode: "sandbox",
-      demoOtp: rawOtp,
-      gatewayNotice,
-      serverIp: serverIp || undefined,
-      message: `OTP কোড প্রস্তুত হয়েছে (${rawOtp})`,
-    });
+    return jsonResponse(
+      {
+        success: false,
+        error: errorMessage,
+        code: gatewayCode ? `BULKSMS_${gatewayCode}` : "SMS_GATEWAY_ERROR",
+        serverIp: serverIp || undefined,
+      },
+      502
+    );
   } catch {
     return jsonResponse(
-      { error: "ওটিপি পাঠাতে সার্ভার ত্রুটি হয়েছে। আবার চেষ্টা করুন।" },
+      { success: false, error: "ওটিপি পাঠাতে সার্ভার ত্রুটি হয়েছে। আবার চেষ্টা করুন।" },
       500
     );
   }

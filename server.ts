@@ -2,6 +2,12 @@ import express from "express";
 import { createServer as createViteServer } from "vite";
 import path from "path";
 import dotenv from "dotenv";
+import {
+  createOtpChallenge,
+  generateServerOtp,
+  normalizeBdPhone,
+  verifyOtpChallenge,
+} from "./netlify/functions/_otpCrypto";
 
 dotenv.config();
 
@@ -126,37 +132,16 @@ async function startServer() {
 
   app.use(express.json({ limit: "16kb" }));
 
-  // BulkSMSBD OTP Dispatch Endpoint
+  // BulkSMSBD Server-Side OTP Dispatch Endpoint (No Sandbox/Client Bypass)
   app.post("/api/otp/send", async (req, res) => {
     try {
-      const { phone, otp } = req.body as { phone?: unknown; otp?: unknown };
+      res.setHeader("Cache-Control", "no-store");
+      const { phone } = req.body as { phone?: unknown };
       const rawPhone = typeof phone === "string" ? phone : "";
-      const rawOtp = typeof otp === "string" ? otp.trim() : "";
-
-      if (!rawPhone || !rawOtp) {
-        res.status(400).json({ error: "মোবাইল নম্বর এবং ওটিপি আবশ্যক।" });
-        return;
-      }
-
-      // Normalize Bangladeshi phone number (01XXXXXXXXX -> 8801XXXXXXXXX)
-      const digitsOnly = rawPhone.replace(/\D/g, "");
-      const localPhone = digitsOnly.startsWith("880")
-        ? digitsOnly.slice(2)
-        : digitsOnly;
+      const localPhone = normalizeBdPhone(rawPhone);
 
       if (!/^01[3-9]\d{8}$/.test(localPhone)) {
-        res.status(400).json({ error: "সঠিক ১১-ডিজিটের বাংলাদেশি মোবাইল নম্বর দিন।" });
-        return;
-      }
-
-      if (!/^\d{4,6}$/.test(rawOtp)) {
-        res.status(400).json({ error: "সঠিক ৪-ডিজিটের ওটিপি কোড প্রয়োজন।" });
-        return;
-      }
-
-      const rateError = checkOtpRateLimit(getClientIp(req), localPhone);
-      if (rateError) {
-        res.status(429).json({ error: rateError });
+        res.status(400).json({ success: false, error: "সঠিক ১১-ডিজিটের বাংলাদেশি মোবাইল নম্বর দিন।" });
         return;
       }
 
@@ -164,20 +149,26 @@ async function startServer() {
       const senderId = (process.env.SMS_SENDER_ID || "").trim();
 
       if (!apiKey || !senderId) {
-        res.json({
-          success: true,
-          mode: "sandbox",
-          demoOtp: rawOtp,
-          gatewayNotice:
-            "লাইভ SMS পাঠাতে Settings → Secrets-এ SMS_API_KEY এবং SMS_SENDER_ID সেট করুন।",
-          message: `OTP কোড প্রস্তুত হয়েছে (${rawOtp})`,
+        res.status(503).json({
+          success: false,
+          error:
+            "SMS গেটওয়ে কনফিগার করা নেই। অনুগ্রহ করে অ্যাডমিনকে Settings → Secrets-এ SMS_API_KEY এবং SMS_SENDER_ID সেট করতে বলুন।",
+          code: "SMS_NOT_CONFIGURED",
         });
         return;
       }
 
+      const rateError = checkOtpRateLimit(getClientIp(req), localPhone);
+      if (rateError) {
+        res.status(429).json({ success: false, error: rateError });
+        return;
+      }
+
+      // Generate 4-digit OTP strictly on the server (never accepted from or returned to client)
+      const otp = generateServerOtp();
       const intlPhone = `88${localPhone}`;
       // Strict BulkSMSBD required format: (Your {Brand/Company Name} OTP is XXXX)
-      const smsMessage = `Your Teachers Corner OTP is ${rawOtp}`;
+      const smsMessage = `Your Teachers Corner OTP is ${otp}`;
 
       const url = resolveSafeSmsUrl(process.env.SMS_API_URL);
       url.searchParams.set("api_key", apiKey);
@@ -203,9 +194,11 @@ async function startServer() {
       }
 
       if (gatewayCode === 202 || gatewayCode === 200) {
+        const { challengeToken, expiresAt } = createOtpChallenge(localPhone, otp);
         res.json({
           success: true,
-          mode: "live",
+          challengeToken,
+          expiresAt,
           message: `${localPhone} নম্বরে ৪-ডিজিটের OTP পাঠানো হয়েছে।`,
         });
         return;
@@ -213,24 +206,69 @@ async function startServer() {
 
       const ipMatch = gatewayNote.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/);
       const serverIp = ipMatch ? ipMatch[0] : "";
-      const gatewayNotice =
+      const errorMessage =
         gatewayCode === 1032
-          ? `BulkSMSBD প্যানেলে সার্ভার IP${serverIp ? ` (${serverIp})` : ""} Whitelist করা নেই। bulksmsbd.net-এর Phonebook → IP White List থেকে Source IP Checking Disable করলে সরাসরি ফোনে SMS যাবে।`
+          ? `SMS পাঠানো যায়নি: BulkSMSBD প্যানেলে সার্ভার IP${serverIp ? ` (${serverIp})` : ""} Whitelist করা নেই। bulksmsbd.net-এর Phonebook → IP White List থেকে Source IP Checking বন্ধ করুন অথবা IP যোগ করুন।`
           : gatewayNote
-            ? `BulkSMSBD কোড (${gatewayCode}): ${gatewayNote}`
-            : "SMS গেটওয়ে রেসপন্স পাওয়া যায়নি।";
+            ? `SMS পাঠানো যায়নি (BulkSMSBD কোড ${gatewayCode}): ${gatewayNote}`
+            : "SMS গেটওয়ে থেকে সঠিক সাড়া পাওয়া যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।";
 
-      res.json({
-        success: true,
-        mode: "sandbox",
-        demoOtp: rawOtp,
-        gatewayNotice,
+      res.status(502).json({
+        success: false,
+        error: errorMessage,
+        code: gatewayCode ? `BULKSMS_${gatewayCode}` : "SMS_GATEWAY_ERROR",
         serverIp: serverIp || undefined,
-        message: `OTP কোড প্রস্তুত হয়েছে (${rawOtp})`,
       });
     } catch {
       res.status(500).json({
+        success: false,
         error: "ওটিপি পাঠাতে সার্ভার ত্রুটি হয়েছে। আবার চেষ্টা করুন।",
+      });
+    }
+  });
+
+  // Server-Side OTP Verification Endpoint
+  app.post("/api/otp/verify", (req, res) => {
+    try {
+      res.setHeader("Cache-Control", "no-store");
+      const { phone, code, challengeToken } = req.body as {
+        phone?: unknown;
+        code?: unknown;
+        challengeToken?: unknown;
+      };
+      const localPhone = normalizeBdPhone(typeof phone === "string" ? phone : "");
+      const rawCode = typeof code === "string" ? code.trim() : "";
+      const rawToken = typeof challengeToken === "string" ? challengeToken.trim() : "";
+
+      if (!/^01[3-9]\d{8}$/.test(localPhone)) {
+        res.status(400).json({ success: false, error: "সঠিক মোবাইল নম্বর দিন।" });
+        return;
+      }
+      if (!/^\d{4,6}$/.test(rawCode)) {
+        res.status(400).json({ success: false, error: "৪-ডিজিটের সঠিক OTP কোড দিন।" });
+        return;
+      }
+      if (!rawToken) {
+        res.status(400).json({ success: false, error: "প্রথমে আপনার নম্বরে OTP পাঠান।" });
+        return;
+      }
+
+      const result = verifyOtpChallenge(localPhone, rawCode, rawToken);
+      if ("error" in result) {
+        res.status(result.status).json({ success: false, error: result.error });
+        return;
+      }
+
+      res.json({
+        success: true,
+        verifiedToken: result.verifiedToken,
+        expiresAt: result.expiresAt,
+        message: "OTP সফলভাবে ভেরিফাই হয়েছে।",
+      });
+    } catch {
+      res.status(500).json({
+        success: false,
+        error: "OTP যাচাই করতে সার্ভার ত্রুটি হয়েছে।",
       });
     }
   });

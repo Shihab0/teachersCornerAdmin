@@ -11,7 +11,6 @@ import {
   Loader2,
   School,
   ShieldCheck,
-  Lock,
   MessageSquare,
   KeyRound,
   FileEdit,
@@ -19,7 +18,7 @@ import {
   RefreshCw,
   LogOut,
   ArrowLeft,
-  Check,
+  AlertCircle,
 } from "lucide-react";
 import { collection, query, where, getDocs, limit } from "firebase/firestore";
 import { db, appId } from "../../lib/firebase";
@@ -27,16 +26,9 @@ import { toast } from "sonner";
 import { normalizePhoneVariations } from "../../lib/utils";
 import { Teacher } from "../../types";
 import {
-  MAX_DAILY_OTP,
-  TeacherAuthRecord,
   normalizeBdPhone,
-  getTeacherAuthState,
   requestTeacherOtp,
   verifyTeacherOtpCode,
-  setTeacherDashboardPin,
-  loginTeacherWithPin,
-  getSavedTeacherSession,
-  clearTeacherSession,
   fetchFullTeacherProfile,
 } from "../../lib/teacherAuth";
 import { TeacherCvSharePanel } from "./TeacherCvSharePanel";
@@ -57,7 +49,7 @@ interface PublicTeacherStatus {
   photoUrl: string;
 }
 
-type ModalSubView = "status" | "otp_verify" | "set_pin" | "pin_login" | "dashboard" | "share_cv";
+type ModalSubView = "status" | "otp_verify" | "dashboard" | "share_cv";
 
 export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
   isOpen,
@@ -72,22 +64,26 @@ export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
   const [hasSearched, setHasSearched] = useState(false);
 
   const [subView, setSubView] = useState<ModalSubView>("status");
-  const [authRecord, setAuthRecord] = useState<TeacherAuthRecord | null>(null);
-  const [remainingOtpToday, setRemainingOtpToday] = useState<number>(MAX_DAILY_OTP);
   const [cooldownSec, setCooldownSec] = useState<number>(0);
   const [expirySec, setExpirySec] = useState<number>(0);
-  const [isSessionVerified, setIsSessionVerified] = useState<boolean>(false);
 
   const [otpCode, setOtpCode] = useState("");
+  const [challengeToken, setChallengeToken] = useState("");
+  const [verifiedToken, setVerifiedToken] = useState("");
+  const [verifiedPhone, setVerifiedPhone] = useState("");
+  const [verifiedExpiresAt, setVerifiedExpiresAt] = useState<number>(0);
   const [hasSentOtpInSession, setHasSentOtpInSession] = useState(false);
-  const [sandboxOtpHint, setSandboxOtpHint] = useState<string | null>(null);
-  const [gatewayNotice, setGatewayNotice] = useState<string | null>(null);
-  const [pinCode, setPinCode] = useState("");
+  const [smsError, setSmsError] = useState<string | null>(null);
   const [isProcessingAuth, setIsProcessingAuth] = useState(false);
 
   const [activeTeacherId, setActiveTeacherId] = useState<string | null>(null);
   const [fullTeacherProfile, setFullTeacherProfile] = useState<Teacher | null>(null);
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
+
+  const isSessionVerified =
+    Boolean(verifiedToken) &&
+    verifiedPhone === searchedPhone &&
+    Date.now() < verifiedExpiresAt;
 
   useEffect(() => {
     if (cooldownSec <= 0 && expirySec <= 0) return;
@@ -102,9 +98,8 @@ export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
     if (!isOpen) {
       setSubView("status");
       setOtpCode("");
-      setPinCode("");
-      setSandboxOtpHint(null);
-      setGatewayNotice(null);
+      setChallengeToken("");
+      setSmsError(null);
       setHasSentOtpInSession(false);
     }
   }, [isOpen]);
@@ -163,8 +158,8 @@ export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
     setHasSearched(true);
     setSubView("status");
     setOtpCode("");
-    setPinCode("");
-    setSandboxOtpHint(null);
+    setChallengeToken("");
+    setSmsError(null);
     setHasSentOtpInSession(false);
 
     try {
@@ -213,14 +208,6 @@ export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
       if (allApps.length > 0) {
         setFoundTeachers(allApps);
         setActiveTeacherId(allApps[0].id);
-
-        const authState = await getTeacherAuthState(cleanPhone);
-        setAuthRecord(authState.record);
-        setRemainingOtpToday(authState.remainingToday);
-        setCooldownSec(authState.cooldownRemainingSec);
-
-        const savedSession = getSavedTeacherSession(cleanPhone);
-        setIsSessionVerified(savedSession);
       } else {
         setFoundTeachers([]);
         setActiveTeacherId(null);
@@ -237,15 +224,11 @@ export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
     const chosen = targetTeacher || foundTeachers[0];
     if (!chosen) return;
     setActiveTeacherId(chosen.id);
+    setSmsError(null);
 
     if (isSessionVerified) {
       setSubView("dashboard");
       await loadFullTeacherForDashboard(chosen.id, chosen);
-      return;
-    }
-
-    if (authRecord?.isVerified && authRecord?.pinHash) {
-      setSubView("pin_login");
       return;
     }
 
@@ -255,28 +238,21 @@ export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
   const handleSendOtp = async () => {
     if (!searchedPhone) return;
     setIsProcessingAuth(true);
-    setSandboxOtpHint(null);
-    setGatewayNotice(null);
+    setSmsError(null);
+    setChallengeToken("");
     try {
       const res = await requestTeacherOtp(searchedPhone);
-      setRemainingOtpToday(res.remainingToday);
+      setChallengeToken(res.challengeToken);
       setCooldownSec(60);
-      setExpirySec(300);
+      setExpirySec(Math.max(1, Math.floor((res.expiresAt - Date.now()) / 1000)));
       setHasSentOtpInSession(true);
-
-      if (res.gatewayNotice) {
-        setGatewayNotice(res.gatewayNotice);
-      }
-
-      if (res.mode === "sandbox" && res.demoOtp) {
-        setSandboxOtpHint(res.demoOtp);
-        setOtpCode(res.demoOtp);
-        toast.success(`OTP কোড: ${res.demoOtp} (স্বয়ংক্রিয়ভাবে বসানো হয়েছে)`);
-      } else {
-        toast.success(res.message);
-      }
+      setOtpCode("");
+      toast.success(res.message);
     } catch (error: any) {
-      toast.error(error?.message || "ওটিপি পাঠাতে সমস্যা হয়েছে।");
+      const message = error?.message || "SMS পাঠানো যায়নি। অনুগ্রহ করে পরে আবার চেষ্টা করুন।";
+      setSmsError(message);
+      setHasSentOtpInSession(false);
+      toast.error(message);
     } finally {
       setIsProcessingAuth(false);
     }
@@ -284,40 +260,25 @@ export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!challengeToken) {
+      toast.error("প্রথমে আপনার নম্বরে OTP পাঠান।");
+      return;
+    }
     if (!otpCode || otpCode.trim().length < 4) {
       toast.error("৪-ডিজিটের ওটিপি দিন।");
       return;
     }
 
     setIsProcessingAuth(true);
+    setSmsError(null);
     try {
-      await verifyTeacherOtpCode(searchedPhone, otpCode);
-      setIsSessionVerified(true);
-      const updatedState = await getTeacherAuthState(searchedPhone);
-      setAuthRecord(updatedState.record);
-      toast.success("ওটিপি ভেরিফাইড হয়েছে!");
-      setSubView("set_pin");
-    } catch (error: any) {
-      toast.error(error?.message || "ওটিপি সঠিক নয়।");
-    } finally {
-      setIsProcessingAuth(false);
-    }
-  };
-
-  const handleSavePinAndOpenDashboard = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!/^\d{4,6}$/.test(pinCode.trim())) {
-      toast.error("৪ ডিজিটের পিন দিন (যেমন: 1234)");
-      return;
-    }
-
-    setIsProcessingAuth(true);
-    try {
-      await setTeacherDashboardPin(searchedPhone, pinCode);
-      const updatedState = await getTeacherAuthState(searchedPhone);
-      setAuthRecord(updatedState.record);
-      setIsSessionVerified(true);
-      toast.success("পিন সেট সম্পন্ন! পরবর্তীতে OTP ছাড়াই লগইন করতে পারবেন।");
+      const verified = await verifyTeacherOtpCode(searchedPhone, otpCode, challengeToken);
+      setVerifiedToken(verified.verifiedToken);
+      setVerifiedPhone(searchedPhone);
+      setVerifiedExpiresAt(verified.expiresAt);
+      setChallengeToken("");
+      setOtpCode("");
+      toast.success(verified.message);
 
       const chosen = foundTeachers.find((t) => t.id === activeTeacherId) || foundTeachers[0];
       setSubView("dashboard");
@@ -325,49 +286,21 @@ export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
         await loadFullTeacherForDashboard(chosen.id, chosen);
       }
     } catch (error: any) {
-      toast.error(error?.message || "পিন সেভ করতে সমস্যা হয়েছে।");
-    } finally {
-      setIsProcessingAuth(false);
-    }
-  };
-
-  const handleSkipPinToDashboard = async () => {
-    const chosen = foundTeachers.find((t) => t.id === activeTeacherId) || foundTeachers[0];
-    setSubView("dashboard");
-    if (chosen) {
-      await loadFullTeacherForDashboard(chosen.id, chosen);
-    }
-  };
-
-  const handlePinLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!pinCode || pinCode.trim().length < 4) {
-      toast.error("আপনার পিন কোড দিন।");
-      return;
-    }
-
-    setIsProcessingAuth(true);
-    try {
-      await loginTeacherWithPin(searchedPhone, pinCode);
-      setIsSessionVerified(true);
-      toast.success("ড্যাশবোর্ডে লগইন সফল!");
-
-      const chosen = foundTeachers.find((t) => t.id === activeTeacherId) || foundTeachers[0];
-      setSubView("dashboard");
-      if (chosen) {
-        await loadFullTeacherForDashboard(chosen.id, chosen);
-      }
-    } catch (error: any) {
-      toast.error(error?.message || "ভুল পিন কোড!");
+      const message = error?.message || "ওটিপি সঠিক নয়।";
+      setSmsError(message);
+      toast.error(message);
     } finally {
       setIsProcessingAuth(false);
     }
   };
 
   const handleLogoutDashboard = () => {
-    clearTeacherSession(searchedPhone);
-    setIsSessionVerified(false);
-    setPinCode("");
+    setVerifiedToken("");
+    setVerifiedPhone("");
+    setVerifiedExpiresAt(0);
+    setChallengeToken("");
+    setOtpCode("");
+    setSmsError(null);
     setSubView("status");
     toast.info("লগআউট সম্পন্ন।");
   };
@@ -543,23 +476,30 @@ export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
                       </div>
                     )}
 
-                    {/* VIEW 2: MINIMALIST OTP VERIFICATION */}
+                    {/* VIEW 2: STRICT SERVER-SIDE SMS OTP VERIFICATION */}
                     {subView === "otp_verify" && (
                       <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3.5">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-black text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                            <KeyRound size={14} className="text-emerald-600" />
-                            OTP ভেরিফিকেশন
+                            <KeyRound size={14} className="text-emerald-600 dark:text-emerald-400" />
+                            সুরক্ষিত SMS OTP ভেরিফিকেশন
                           </span>
-                          <span className="text-[11px] font-mono tabular-nums text-slate-500">
-                            লিমিট: {remainingOtpToday}/{MAX_DAILY_OTP}
+                          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                            মেয়াদ ৫ মিনিট
                           </span>
                         </div>
+
+                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                          <span className="font-mono font-bold text-slate-900 dark:text-white">
+                            {searchedPhone}
+                          </span>{" "}
+                          নম্বরে সার্ভার থেকে ৪-ডিজিটের OTP পাঠানো হবে।
+                        </p>
 
                         <button
                           type="button"
                           onClick={handleSendOtp}
-                          disabled={isProcessingAuth || cooldownSec > 0 || remainingOtpToday <= 0}
+                          disabled={isProcessingAuth || cooldownSec > 0}
                           className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white rounded-xl font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
                         >
                           {isProcessingAuth ? (
@@ -574,137 +514,40 @@ export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
                           ) : hasSentOtpInSession ? (
                             "পুনরায় OTP পাঠান"
                           ) : (
-                            "OTP পাঠান"
+                            "SMS এ OTP পাঠান"
                           )}
                         </button>
 
-                        {sandboxOtpHint && (
-                          <div className="px-3 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 space-y-1.5 text-xs text-amber-900 dark:text-amber-200">
-                            <div className="flex items-center justify-between">
-                              <span className="font-bold">আপনার OTP কোড:</span>
-                              <button
-                                type="button"
-                                onClick={() => setOtpCode(sandboxOtpHint)}
-                                className="font-mono tabular-nums font-black text-sm tracking-widest text-emerald-700 dark:text-emerald-400 flex items-center gap-1 cursor-pointer"
-                              >
-                                <span>{sandboxOtpHint}</span>
-                                <Check size={13} />
-                              </button>
-                            </div>
-                            {gatewayNotice && (
-                              <p className="text-[11px] leading-relaxed text-amber-800/90 dark:text-amber-300/90 border-t border-amber-200/60 dark:border-amber-800/50 pt-1.5">
-                                {gatewayNotice}
-                              </p>
-                            )}
+                        {smsError && (
+                          <div
+                            role="alert"
+                            className="px-3.5 py-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 flex items-start gap-2.5 text-xs text-rose-800 dark:text-rose-200 leading-relaxed"
+                          >
+                            <AlertCircle size={16} className="text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                            <span>{smsError}</span>
                           </div>
                         )}
 
-                        <form onSubmit={handleVerifyOtp} className="flex gap-2">
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            maxLength={6}
-                            value={otpCode}
-                            onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
-                            placeholder="4-Digit OTP"
-                            className="flex-1 px-3 py-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 text-center text-sm font-black tracking-[0.3em] font-mono tabular-nums text-slate-900 dark:text-white focus:border-emerald-500 outline-none"
-                          />
-                          <button
-                            type="submit"
-                            disabled={isProcessingAuth || otpCode.length < 4}
-                            className="px-4 py-2.5 bg-slate-900 dark:bg-emerald-600 text-white rounded-xl font-black text-xs disabled:opacity-50 shrink-0 cursor-pointer"
-                          >
-                            ভেরিফাই {expirySec > 0 ? `(${formatCountdown(expirySec)})` : ""}
-                          </button>
-                        </form>
-
-                        {authRecord?.isVerified && authRecord?.pinHash && (
-                          <button
-                            type="button"
-                            onClick={() => setSubView("pin_login")}
-                            className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline block text-right w-full cursor-pointer"
-                          >
-                            পিন দিয়ে OTP ছাড়াই লগইন করুন →
-                          </button>
+                        {hasSentOtpInSession && challengeToken && (
+                          <form onSubmit={handleVerifyOtp} className="flex gap-2">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={6}
+                              value={otpCode}
+                              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
+                              placeholder="4-Digit OTP"
+                              className="flex-1 px-3 py-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 text-center text-sm font-black tracking-[0.3em] font-mono tabular-nums text-slate-900 dark:text-white focus:border-emerald-500 outline-none"
+                            />
+                            <button
+                              type="submit"
+                              disabled={isProcessingAuth || otpCode.length < 4}
+                              className="px-4 py-2.5 bg-slate-900 dark:bg-emerald-600 text-white rounded-xl font-black text-xs disabled:opacity-50 shrink-0 cursor-pointer"
+                            >
+                              ভেরিফাই {expirySec > 0 ? `(${formatCountdown(expirySec)})` : ""}
+                            </button>
+                          </form>
                         )}
-                      </div>
-                    )}
-
-                    {/* VIEW 3: MINIMALIST PIN SETUP */}
-                    {subView === "set_pin" && (
-                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
-                        <div>
-                          <h4 className="text-xs font-black text-slate-900 dark:text-white">
-                            ড্যাশবোর্ড পিন সেট করুন (পরবর্তীতে OTP লাগবে না)
-                          </h4>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                            ৪-ডিজিট পিন দিলে পরের বার সরাসরি সিভি আপডেট করতে পারবেন।
-                          </p>
-                        </div>
-
-                        <form onSubmit={handleSavePinAndOpenDashboard} className="flex gap-2">
-                          <input
-                            type="password"
-                            inputMode="numeric"
-                            maxLength={6}
-                            value={pinCode}
-                            onChange={(e) => setPinCode(e.target.value.replace(/\D/g, ""))}
-                            placeholder="৪-ডিজিট পিন"
-                            className="flex-1 px-3 py-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 text-center text-sm font-black tracking-[0.25em] font-mono tabular-nums text-slate-900 dark:text-white focus:border-emerald-500 outline-none"
-                          />
-                          <button
-                            type="submit"
-                            disabled={isProcessingAuth || pinCode.length < 4}
-                            className="px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-black text-xs disabled:opacity-50 shrink-0 cursor-pointer"
-                          >
-                            সেভ করুন
-                          </button>
-                          <button
-                            type="button"
-                            onClick={handleSkipPinToDashboard}
-                            className="px-3 py-2.5 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-bold text-xs shrink-0 cursor-pointer"
-                          >
-                            স্কিপ
-                          </button>
-                        </form>
-                      </div>
-                    )}
-
-                    {/* VIEW 4: MINIMALIST PIN LOGIN (NO OTP NEEDED) */}
-                    {subView === "pin_login" && (
-                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                            <Lock size={13} className="text-emerald-600" />
-                            পিন দিয়ে লগইন (OTP ছাড়া)
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setSubView("otp_verify")}
-                            className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
-                          >
-                            পিন ভুলে গেছেন? OTP পাঠান
-                          </button>
-                        </div>
-
-                        <form onSubmit={handlePinLogin} className="flex gap-2">
-                          <input
-                            type="password"
-                            inputMode="numeric"
-                            maxLength={6}
-                            value={pinCode}
-                            onChange={(e) => setPinCode(e.target.value.replace(/\D/g, ""))}
-                            placeholder="আপনার ৪-ডিজিট পিন"
-                            className="flex-1 px-3 py-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 text-center text-sm font-black tracking-[0.25em] font-mono tabular-nums text-slate-900 dark:text-white focus:border-emerald-500 outline-none"
-                          />
-                          <button
-                            type="submit"
-                            disabled={isProcessingAuth || pinCode.length < 4}
-                            className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-xs disabled:opacity-50 shrink-0 cursor-pointer"
-                          >
-                            লগইন
-                          </button>
-                        </form>
                       </div>
                     )}
 
@@ -773,16 +616,9 @@ export const TeacherStatusModal: React.FC<TeacherStatusModalProps> = ({
                             </div>
 
                             <div className="pt-2 border-t border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between text-[11px] text-slate-500">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setPinCode("");
-                                  setSubView("set_pin");
-                                }}
-                                className="font-bold hover:text-slate-800 dark:hover:text-white cursor-pointer"
-                              >
-                                {authRecord?.pinHash ? "পিন পরিবর্তন করুন" : "৪-ডিজিট পিন সেট করুন"}
-                              </button>
+                              <span className="font-medium text-emerald-700 dark:text-emerald-400">
+                                SMS OTP দ্বারা যাচাইকৃত
+                              </span>
                               <button
                                 type="button"
                                 onClick={handleLogoutDashboard}

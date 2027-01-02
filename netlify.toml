@@ -18,6 +18,12 @@
   force = true
 
 [[redirects]]
+  from = "/api/otp/verify"
+  to = "/.netlify/functions/verify-otp"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/sitemap.xml"
   to = "/.netlify/functions/sitemap"
   status = 200

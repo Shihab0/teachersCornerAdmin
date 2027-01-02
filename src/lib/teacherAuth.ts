@@ -1,26 +1,9 @@
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { db, appId } from "./firebase";
 import { Teacher } from "../types";
 
-export const MAX_DAILY_OTP = 5;
 export const OTP_COOLDOWN_MS = 60 * 1000; // 60 seconds
 export const OTP_VALIDITY_MS = 5 * 60 * 1000; // 5 minutes
-export const MAX_OTP_ATTEMPTS = 3;
-
-const SESSION_STORAGE_KEY = "tc_teacher_verified_sessions_v1";
-
-export interface TeacherAuthRecord {
-  phone: string;
-  otpHash?: string;
-  expiresAt?: number;
-  attempts?: number;
-  dailyCount?: number;
-  dailyResetDate?: string;
-  lastSentAt?: number;
-  isVerified?: boolean;
-  pinHash?: string;
-  updatedAt?: number;
-}
 
 export function normalizeBdPhone(rawPhone: string): string {
   const digits = rawPhone.replace(/\D/g, "");
@@ -33,140 +16,23 @@ export function normalizeBdPhone(rawPhone: string): string {
   return digits;
 }
 
-export function getTodayDateKey(): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}-v2`;
-}
-
-export async function sha256Hash(value: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(`tc_salt_2026_${value}`);
-  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-export function getSavedTeacherSession(phone: string): boolean {
-  try {
-    const clean = normalizeBdPhone(phone);
-    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
-    if (!raw) return false;
-    const map = JSON.parse(raw) as Record<string, { verifiedAt: number }>;
-    return Boolean(map[clean]?.verifiedAt);
-  } catch {
-    return false;
-  }
-}
-
-export function saveTeacherSession(phone: string): void {
-  try {
-    const clean = normalizeBdPhone(phone);
-    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
-    const map = raw ? (JSON.parse(raw) as Record<string, { verifiedAt: number }>) : {};
-    map[clean] = { verifiedAt: Date.now() };
-    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(map));
-  } catch (e) {
-    console.error("Failed to save teacher session:", e);
-  }
-}
-
-export function clearTeacherSession(phone: string): void {
-  try {
-    const clean = normalizeBdPhone(phone);
-    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
-    if (!raw) return;
-    const map = JSON.parse(raw) as Record<string, { verifiedAt: number }>;
-    delete map[clean];
-    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(map));
-  } catch (e) {
-    console.error("Failed to clear teacher session:", e);
-  }
-}
-
-export async function getTeacherAuthState(phone: string): Promise<{
-  record: TeacherAuthRecord;
-  remainingToday: number;
-  cooldownRemainingSec: number;
-}> {
-  const cleanPhone = normalizeBdPhone(phone);
-  const authRef = doc(db, "artifacts", appId, "public", "data", "tc_teacher_auth", cleanPhone);
-  const snap = await getDoc(authRef);
-  const today = getTodayDateKey();
-
-  const record: TeacherAuthRecord = snap.exists()
-    ? (snap.data() as TeacherAuthRecord)
-    : { phone: cleanPhone, dailyCount: 0, dailyResetDate: today, isVerified: false };
-
-  const usedToday = record.dailyResetDate === today ? (record.dailyCount || 0) : 0;
-  const remainingToday = Math.max(0, MAX_DAILY_OTP - usedToday);
-
-  const elapsedSinceLast =
-    record.dailyResetDate === today && record.lastSentAt
-      ? Date.now() - record.lastSentAt
-      : OTP_COOLDOWN_MS;
-  const cooldownRemainingSec =
-    elapsedSinceLast < OTP_COOLDOWN_MS
-      ? Math.ceil((OTP_COOLDOWN_MS - elapsedSinceLast) / 1000)
-      : 0;
-
-  return {
-    record: {
-      ...record,
-      phone: cleanPhone,
-      dailyCount: usedToday,
-      dailyResetDate: today,
-    },
-    remainingToday,
-    cooldownRemainingSec,
-  };
-}
-
-export async function requestTeacherOtp(phone: string): Promise<{
-  success: boolean;
-  mode?: "live" | "sandbox";
-  demoOtp?: string;
-  gatewayNotice?: string;
-  serverIp?: string;
-  message: string;
-  remainingToday: number;
-  expiresAt: number;
-}> {
-  const cleanPhone = normalizeBdPhone(phone);
-  const { record, remainingToday, cooldownRemainingSec } = await getTeacherAuthState(cleanPhone);
-
-  if (cooldownRemainingSec > 0) {
-    throw new Error(`অনুগ্রহ করে ${cooldownRemainingSec} সেকেন্ড অপেক্ষা করে আবার চেষ্টা করুন।`);
-  }
-
-  if (remainingToday <= 0) {
-    throw new Error(
-      `আজকের সর্বোচ্চ ওটিপি লিমিট (${MAX_DAILY_OTP} বার) শেষ হয়েছে। পূর্বে সেট করা পিন দিয়ে লগইন করুন অথবা আগামীকাল চেষ্টা করুন।`
-    );
-  }
-
-  // Generate 4-digit OTP matching BulkSMSBD template: (Your {Brand/Company Name} OTP is XXXX)
-  const otp = String(Math.floor(1000 + Math.random() * 9000));
-  const otpHash = await sha256Hash(otp);
-  const now = Date.now();
-  const expiresAt = now + OTP_VALIDITY_MS;
-  const today = getTodayDateKey();
-  const newDailyCount = (record.dailyResetDate === today ? (record.dailyCount || 0) : 0) + 1;
-
-  let response = await fetch("/api/otp/send", {
+async function postOtpEndpoint(
+  primaryPath: string,
+  fallbackPath: string,
+  body: Record<string, unknown>
+): Promise<{ response: Response; data: Record<string, unknown> }> {
+  let response = await fetch(primaryPath, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ phone: cleanPhone, otp }),
+    body: JSON.stringify(body),
   });
 
   let contentType = response.headers.get("content-type") || "";
   if (!contentType.includes("application/json")) {
-    response = await fetch("/.netlify/functions/send-otp", {
+    response = await fetch(fallbackPath, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone: cleanPhone, otp }),
+      body: JSON.stringify(body),
     });
     contentType = response.headers.get("content-type") || "";
   }
@@ -175,149 +41,89 @@ export async function requestTeacherOtp(phone: string): Promise<{
     throw new Error("সার্ভার OTP এন্ডপয়েন্ট পাওয়া যায়নি। অনুগ্রহ করে পরে আবার চেষ্টা করুন।");
   }
 
-  const data = await response.json();
-  if (!response.ok || !data.success) {
-    throw new Error(data.error || "ওটিপি পাঠাতে সমস্যা হয়েছে।");
-  }
-
-  const mode: "live" | "sandbox" = data.mode || "live";
-  const demoOtp: string | undefined = data.demoOtp;
-  const gatewayNotice: string | undefined = data.gatewayNotice;
-  const serverIp: string | undefined = data.serverIp;
-  const message: string = data.message || `${cleanPhone} নম্বরে OTP পাঠানো হয়েছে।`;
-
-  // Save OTP state & rate limit counter in Firestore
-  const authRef = doc(db, "artifacts", appId, "public", "data", "tc_teacher_auth", cleanPhone);
-  const updatedRecord: TeacherAuthRecord = {
-    ...record,
-    phone: cleanPhone,
-    otpHash,
-    expiresAt,
-    attempts: 0,
-    dailyCount: newDailyCount,
-    dailyResetDate: today,
-    lastSentAt: now,
-    updatedAt: now,
-  };
-
-  await setDoc(authRef, updatedRecord);
-
-  return {
-    success: true,
-    mode,
-    demoOtp,
-    gatewayNotice,
-    serverIp,
-    message,
-    remainingToday: Math.max(0, MAX_DAILY_OTP - newDailyCount),
-    expiresAt,
-  };
+  const data = (await response.json()) as Record<string, unknown>;
+  return { response, data };
 }
 
-export async function verifyTeacherOtpCode(phone: string, code: string): Promise<{
-  hasExistingPin: boolean;
+export async function requestTeacherOtp(phone: string): Promise<{
+  success: true;
+  challengeToken: string;
+  expiresAt: number;
+  message: string;
 }> {
   const cleanPhone = normalizeBdPhone(phone);
-  const authRef = doc(db, "artifacts", appId, "public", "data", "tc_teacher_auth", cleanPhone);
-  const snap = await getDoc(authRef);
-
-  if (!snap.exists()) {
-    throw new Error("কোনো সক্রিয় ওটিপি পাওয়া যায়নি। প্রথমে ওটিপি পাঠান।");
+  if (!/^01[3-9]\d{8}$/.test(cleanPhone)) {
+    throw new Error("সঠিক ১১-ডিজিটের বাংলাদেশি মোবাইল নম্বর দিন।");
   }
 
-  const record = snap.data() as TeacherAuthRecord;
+  const { response, data } = await postOtpEndpoint(
+    "/api/otp/send",
+    "/.netlify/functions/send-otp",
+    { phone: cleanPhone }
+  );
 
-  if (!record.otpHash || !record.expiresAt) {
-    throw new Error("কোনো সক্রিয় ওটিপি নেই। পুনরায় ওটিপি পাঠান।");
-  }
-
-  if (Date.now() > record.expiresAt) {
-    throw new Error("ওটিপির মেয়াদ (৫ মিনিট) শেষ হয়ে গেছে। নতুন ওটিপি পাঠান।");
-  }
-
-  const currentAttempts = record.attempts || 0;
-  if (currentAttempts >= MAX_OTP_ATTEMPTS) {
-    throw new Error("সর্বোচ্চ ৩ বার ভুল কোড দেওয়া হয়েছে। নতুন ওটিপি পাঠান।");
-  }
-
-  const inputHash = await sha256Hash(code.trim());
-  if (inputHash !== record.otpHash) {
-    const nextAttempts = currentAttempts + 1;
-    await setDoc(authRef, {
-      ...record,
-      phone: cleanPhone,
-      attempts: nextAttempts,
-      updatedAt: Date.now(),
-    });
-    const left = MAX_OTP_ATTEMPTS - nextAttempts;
+  if (!response.ok || !data.success || typeof data.challengeToken !== "string") {
     throw new Error(
-      left > 0
-        ? `ভুল ওটিপি কোড! আপনার আরও ${left} বার চেষ্টা বাকি আছে।`
-        : "৩ বার ভুল কোড দেওয়ায় এই ওটিপি বাতিল হয়েছে। নতুন ওটিপি পাঠান।"
+      typeof data.error === "string" && data.error
+        ? data.error
+        : "SMS পাঠানো যায়নি। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।"
     );
   }
 
-  // OTP verified! Mark phone as verified & clear active OTP
-  await setDoc(authRef, {
-    ...record,
-    phone: cleanPhone,
-    otpHash: "",
-    expiresAt: 0,
-    attempts: 0,
-    isVerified: true,
-    updatedAt: Date.now(),
-  });
-
-  saveTeacherSession(cleanPhone);
-
   return {
-    hasExistingPin: Boolean(record.pinHash),
+    success: true,
+    challengeToken: data.challengeToken,
+    expiresAt: typeof data.expiresAt === "number" ? data.expiresAt : Date.now() + OTP_VALIDITY_MS,
+    message:
+      typeof data.message === "string" && data.message
+        ? data.message
+        : `${cleanPhone} নম্বরে ৪-ডিজিটের OTP পাঠানো হয়েছে।`,
   };
 }
 
-export async function setTeacherDashboardPin(phone: string, pin: string): Promise<void> {
+export async function verifyTeacherOtpCode(
+  phone: string,
+  code: string,
+  challengeToken: string
+): Promise<{
+  success: true;
+  verifiedToken: string;
+  expiresAt: number;
+  message: string;
+}> {
   const cleanPhone = normalizeBdPhone(phone);
-  if (!/^\d{4,6}$/.test(pin.trim())) {
-    throw new Error("অনুগ্রহ করে ৪ থেকে ৬ ডিজিটের সংখ্যার পিন দিন।");
+  const cleanCode = code.trim();
+
+  if (!/^\d{4,6}$/.test(cleanCode)) {
+    throw new Error("৪-ডিজিটের সঠিক OTP কোড দিন।");
+  }
+  if (!challengeToken) {
+    throw new Error("প্রথমে আপনার নম্বরে OTP পাঠান।");
   }
 
-  const authRef = doc(db, "artifacts", appId, "public", "data", "tc_teacher_auth", cleanPhone);
-  const snap = await getDoc(authRef);
-  const existing = snap.exists() ? (snap.data() as TeacherAuthRecord) : { phone: cleanPhone };
-  const pinHash = await sha256Hash(pin.trim());
+  const { response, data } = await postOtpEndpoint(
+    "/api/otp/verify",
+    "/.netlify/functions/verify-otp",
+    { phone: cleanPhone, code: cleanCode, challengeToken }
+  );
 
-  await setDoc(authRef, {
-    ...existing,
-    phone: cleanPhone,
-    isVerified: true,
-    pinHash,
-    updatedAt: Date.now(),
-  });
-
-  saveTeacherSession(cleanPhone);
-}
-
-export async function loginTeacherWithPin(phone: string, pin: string): Promise<boolean> {
-  const cleanPhone = normalizeBdPhone(phone);
-  const authRef = doc(db, "artifacts", appId, "public", "data", "tc_teacher_auth", cleanPhone);
-  const snap = await getDoc(authRef);
-
-  if (!snap.exists()) {
-    throw new Error("এই নম্বরে এখনো ওটিপি ভেরিফিকেশন সম্পন্ন হয়নি। প্রথমে ওটিপি দিয়ে ভেরিফাই করুন।");
+  if (!response.ok || !data.success || typeof data.verifiedToken !== "string") {
+    throw new Error(
+      typeof data.error === "string" && data.error
+        ? data.error
+        : "OTP সঠিক নয়। আবার চেষ্টা করুন।"
+    );
   }
 
-  const record = snap.data() as TeacherAuthRecord;
-  if (!record.isVerified || !record.pinHash) {
-    throw new Error("এই নম্বরে কোনো ড্যাশবোর্ড পিন সেট করা নেই। ওটিপি দিয়ে পিন সেট করুন।");
-  }
-
-  const inputPinHash = await sha256Hash(pin.trim());
-  if (inputPinHash !== record.pinHash) {
-    throw new Error("ভুল পিন কোড! সঠিক পিন দিন অথবা ওটিপি দিয়ে রিসেট করুন।");
-  }
-
-  saveTeacherSession(cleanPhone);
-  return true;
+  return {
+    success: true,
+    verifiedToken: data.verifiedToken,
+    expiresAt: typeof data.expiresAt === "number" ? data.expiresAt : Date.now() + 30 * 60 * 1000,
+    message:
+      typeof data.message === "string" && data.message
+        ? data.message
+        : "OTP সফলভাবে ভেরিফাই হয়েছে।",
+  };
 }
 
 export async function fetchFullTeacherProfile(teacherId: string): Promise<Teacher | null> {

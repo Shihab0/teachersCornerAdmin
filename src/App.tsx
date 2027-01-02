@@ -346,31 +346,28 @@ export default function App() {
         toast.success("নতুন টিউশন সফলভাবে যোগ করা হয়েছে!");
       }
 
-      // Sync public deal (keep Processing/Confirmed/Running for marquee & success stories; never include phone numbers)
+      // Sync public deal (keep Processing/Confirmed/Running for marquee & success stories,
+      // and sanitized closed stubs for Rejected/Cancelled code lookups; never include phone numbers)
       if (targetId) {
         const publicRef = doc(db, COLLECTIONS.DEALS_PUBLIC, targetId);
-        const isPublicStatus =
-          payload.tuitionStatus === "Processing" ||
-          payload.tuitionStatus === "Confirmed" ||
-          payload.tuitionStatus === "Running";
-        if (isPublicStatus) {
-          const existingCreatedAt = isEditing && editId ? deals.find((d) => d.id === editId)?.createdAt : undefined;
-          await setDoc(publicRef, {
-            tuitionId: payload.tuitionId || "",
-            tutorName: payload.tutorName || "",
-            studentClass: payload.studentClass || "",
-            subjects: payload.subjects || payload.details || "",
-            location: payload.location || "",
-            tuitionStatus: payload.tuitionStatus || "Processing",
-            isShortlisted: Boolean(payload.isShortlisted),
-            shortlistedNames: payload.shortlistedNames || [],
-            selectionDate: payload.selectionDate || "",
-            createdAt: existingCreatedAt || Date.now(),
-            updatedAt: Date.now()
-          });
-        } else {
-          await deleteDoc(publicRef).catch(() => {});
-        }
+        const isClosedStatus =
+          payload.tuitionStatus === "Rejected" ||
+          payload.tuitionStatus === "Cancelled";
+        const existingCreatedAt =
+          isEditing && editId ? deals.find((d) => d.id === editId)?.createdAt : undefined;
+        await setDoc(publicRef, {
+          tuitionId: payload.tuitionId || "",
+          tutorName: isClosedStatus ? "" : payload.tutorName || "",
+          studentClass: payload.studentClass || "",
+          subjects: payload.subjects || payload.details || "",
+          location: payload.location || "",
+          tuitionStatus: payload.tuitionStatus || "Processing",
+          isShortlisted: isClosedStatus ? false : Boolean(payload.isShortlisted),
+          shortlistedNames: isClosedStatus ? [] : payload.shortlistedNames || [],
+          selectionDate: payload.selectionDate || "",
+          createdAt: existingCreatedAt || Date.now(),
+          updatedAt: Date.now()
+        });
       }
 
       // Update area stats
@@ -471,37 +468,30 @@ export default function App() {
       }
       await updateDoc(doc(db, COLLECTIONS.DEALS, id), updates);
 
-      // Sync public deal
+      // Sync public deal (sanitize tutor name & shortlist on Rejected/Cancelled closed stubs)
       const publicRef = doc(db, COLLECTIONS.DEALS_PUBLIC, id);
-      const isPublicStatus =
-        newStatus === "Processing" ||
-        newStatus === "Confirmed" ||
-        newStatus === "Running";
-      if (isPublicStatus) {
-        if (deal) {
-          const publicShortlistedNames = deal.isShortlisted
-            ? (deal.shortlistedNames && deal.shortlistedNames.length > 0
-                ? deal.shortlistedNames
-                : (deal.shortlistedCandidates || [])
-                    .map((c) => (c.name || "").trim())
-                    .filter(Boolean))
-            : [];
-          await setDoc(publicRef, {
-            tuitionId: deal.tuitionId || "",
-            tutorName: deal.tutorName || "",
-            studentClass: deal.studentClass || "",
-            subjects: deal.subjects || deal.details || "",
-            location: deal.location || "",
-            tuitionStatus: newStatus,
-            isShortlisted: Boolean(deal.isShortlisted),
-            shortlistedNames: publicShortlistedNames,
-            selectionDate: deal.selectionDate || "",
-            createdAt: deal.createdAt || deal.updatedAt || Date.now(),
-            updatedAt: Date.now()
-          }, { merge: true });
-        }
-      } else {
-        await deleteDoc(publicRef).catch(() => {});
+      if (deal) {
+        const isClosedStatus = newStatus === "Rejected" || newStatus === "Cancelled";
+        const publicShortlistedNames = !isClosedStatus && deal.isShortlisted
+          ? (deal.shortlistedNames && deal.shortlistedNames.length > 0
+              ? deal.shortlistedNames
+              : (deal.shortlistedCandidates || [])
+                  .map((c) => (c.name || "").trim())
+                  .filter(Boolean))
+          : [];
+        await setDoc(publicRef, {
+          tuitionId: deal.tuitionId || "",
+          tutorName: isClosedStatus ? "" : deal.tutorName || "",
+          studentClass: deal.studentClass || "",
+          subjects: deal.subjects || deal.details || "",
+          location: deal.location || "",
+          tuitionStatus: newStatus,
+          isShortlisted: isClosedStatus ? false : Boolean(deal.isShortlisted),
+          shortlistedNames: publicShortlistedNames,
+          selectionDate: deal.selectionDate || "",
+          createdAt: deal.createdAt || deal.updatedAt || Date.now(),
+          updatedAt: Date.now()
+        }, { merge: true });
       }
     } catch (err) {
       toast.error("স্ট্যাটাস আপডেট করতে সমস্যা হয়েছে।");

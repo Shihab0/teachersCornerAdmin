@@ -168,6 +168,7 @@ import { useBlogPostBySlug, useBlogPosts } from "../../hooks/useBlogPosts";
 import { useStore } from "../../store/useStore";
 import { Deal } from "../../types";
 import { RecentTuitionMarquee } from "../public/RecentTuitionMarquee";
+import { TuitionCodeChecker } from "../public/TuitionCodeChecker";
 import kishoreganjCampusImg from "../../assets/images/kishoreganj_campus_trust.webp";
 const heroMentoringImg = "/images/hero-mentoring.webp";
 
@@ -996,6 +997,9 @@ export const Login = ({
 
       {/* Recent Tuition Entries, Processing & Shortlisted Marquee */}
       <RecentTuitionMarquee deals={deals} />
+
+      {/* Public Tuition Code Status Checker */}
+      <TuitionCodeChecker deals={deals} />
 
       {/* Why Choose Us Bento Grid & 3-Step Flow */}
       <Suspense fallback={null}>
