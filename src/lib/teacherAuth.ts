@@ -1,5 +1,3 @@
-import { doc, getDoc } from "firebase/firestore";
-import { db, appId } from "./firebase";
 import { Teacher } from "../types";
 
 export const OTP_COOLDOWN_MS = 60 * 1000; // 60 seconds
@@ -126,9 +124,62 @@ export async function verifyTeacherOtpCode(
   };
 }
 
-export async function fetchFullTeacherProfile(teacherId: string): Promise<Teacher | null> {
-  const teacherRef = doc(db, "artifacts", appId, "public", "data", "tc_teachers", teacherId);
-  const snap = await getDoc(teacherRef);
-  if (!snap.exists()) return null;
-  return { id: snap.id, ...snap.data() } as Teacher;
+async function postTeacherProfileEndpoint(
+  body: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+  const { response, data } = await postOtpEndpoint(
+    "/api/teacher-profile",
+    "/.netlify/functions/teacher-profile",
+    body
+  );
+  if (!response.ok || !data.success) {
+    throw new Error(
+      typeof data.error === "string" && data.error
+        ? data.error
+        : "সার্ভার ত্রুটি হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।"
+    );
+  }
+  return data;
+}
+
+/** Registers a new teacher CV through the server (status forced to Pending). */
+export async function registerTeacherProfile(
+  teacherData: Record<string, unknown>
+): Promise<string> {
+  const data = await postTeacherProfileEndpoint({ action: "register", teacherData });
+  return typeof data.teacherId === "string" ? data.teacherId : "";
+}
+
+/**
+ * Fetches the full profile through the server, which verifies the OTP
+ * token and that the profile belongs to the verified phone number.
+ */
+export async function fetchFullTeacherProfile(
+  teacherId: string,
+  phone: string,
+  verifiedToken: string
+): Promise<Teacher | null> {
+  const data = await postTeacherProfileEndpoint({
+    action: "get",
+    teacherId,
+    phone: normalizeBdPhone(phone),
+    verifiedToken,
+  });
+  return (data.teacher as Teacher) || null;
+}
+
+/** Updates a CV through the server; OTP token is verified server-side. */
+export async function updateTeacherProfile(params: {
+  teacherId: string;
+  phone: string;
+  verifiedToken: string;
+  teacherData: Record<string, unknown>;
+}): Promise<void> {
+  await postTeacherProfileEndpoint({
+    action: "update",
+    teacherId: params.teacherId,
+    phone: normalizeBdPhone(params.phone),
+    verifiedToken: params.verifiedToken,
+    teacherData: params.teacherData,
+  });
 }

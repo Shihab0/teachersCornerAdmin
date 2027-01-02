@@ -23,7 +23,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import { User as FirebaseUser } from "firebase/auth";
-import { collection, addDoc, doc, updateDoc } from "firebase/firestore";
+import { collection, addDoc } from "firebase/firestore";
 import { db, appId, handleFirestoreError, OperationType } from "../../lib/firebase";
 import { TeacherPreviewList } from "../public/TeacherPreviewList";
 import { SpotlightCard } from "../public/SpotlightCard";
@@ -254,6 +254,8 @@ export const Login = ({
   const [showTeacherModal, setShowTeacherModal] = useState(false);
   const [showTeacherStatusModal, setShowTeacherStatusModal] = useState(false);
   const [editingTeacher, setEditingTeacher] = useState<any | null>(null);
+  const [editingVerifiedToken, setEditingVerifiedToken] = useState("");
+  const [editingVerifiedPhone, setEditingVerifiedPhone] = useState("");
   const [isOnline, setIsOnline] = useState(window.navigator.onLine);
   const [heroImgError, setHeroImgError] = useState(false);
   const [campusImgError, setCampusImgError] = useState(false);
@@ -340,75 +342,36 @@ export const Login = ({
   };
 
   const handleTeacherSubmit = async (teacherData: any) => {
-    const path = `artifacts/${appId}/public/data/tc_teachers`;
     try {
-      const { upsertPublicTeacherStatusEntry } = await import(
-        "../../lib/syncTeacherPublicStatus"
+      const { registerTeacherProfile, updateTeacherProfile } = await import(
+        "../../lib/teacherAuth"
       );
       if (editingTeacher && editingTeacher.id) {
-        const teacherDocRef = doc(
-          db,
-          "artifacts",
-          appId,
-          "public",
-          "data",
-          "tc_teachers",
-          editingTeacher.id
-        );
-        const targetPhone = teacherData.phone || editingTeacher.phone;
-        await updateDoc(teacherDocRef, {
-          ...teacherData,
-          phone: targetPhone,
-          status: "Pending",
-          updatedAt: Date.now(),
+        // Server verifies the OTP token and phone ownership before writing.
+        await updateTeacherProfile({
+          teacherId: editingTeacher.id,
+          phone: editingVerifiedPhone || editingTeacher.phone,
+          verifiedToken: editingVerifiedToken,
+          teacherData,
         });
-        if (targetPhone) {
-          await upsertPublicTeacherStatusEntry(targetPhone, {
-            id: editingTeacher.id,
-            name: teacherData.name || editingTeacher.name || "",
-            collegeName:
-              teacherData.collegeName || editingTeacher.collegeName || "",
-            status: "Pending",
-            adminMessage: editingTeacher.adminMessage || "",
-            photoUrl: teacherData.photoUrl ?? editingTeacher.photoUrl ?? "",
-          });
-        }
         toast.success(
           "আপনার সিভির তথ্য সফলভাবে আপডেট করা হয়েছে এবং পুনরায় এডমিন পর্যালোচনায় (Pending) পাঠানো হয়েছে!"
         );
         setEditingTeacher(null);
+        setEditingVerifiedToken("");
+        setEditingVerifiedPhone("");
       } else {
-        const payload = {
-          ...teacherData,
-          status: "Pending",
-          createdAt: Date.now(),
-          rating: 5.0,
-        };
-        const newDocRef = await addDoc(
-          collection(db, "artifacts", appId, "public", "data", "tc_teachers"),
-          payload
-        );
-        if (teacherData.phone) {
-          await upsertPublicTeacherStatusEntry(teacherData.phone, {
-            id: newDocRef.id,
-            name: teacherData.name || "",
-            collegeName: teacherData.collegeName || "",
-            status: "Pending",
-            adminMessage: "",
-            photoUrl: teacherData.photoUrl || "",
-          });
-        }
+        await registerTeacherProfile(teacherData);
         toast.success(
           "আপনার সিভি সফলভাবে জমা হয়েছে! আমরা শীঘ্রই আপনার সাথে যোগাযোগ করব।"
         );
       }
     } catch (error) {
-      handleFirestoreError(
-        error,
-        editingTeacher ? OperationType.UPDATE : OperationType.CREATE,
-        path
+      toast.error(
+        error instanceof Error && error.message
+          ? error.message
+          : "সিভি জমা বা আপডেট করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।"
       );
-      toast.error("সিভি জমা বা আপডেট করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
       throw error;
     }
   };
@@ -1406,8 +1369,10 @@ export const Login = ({
           <TeacherStatusModal
             isOpen={showTeacherStatusModal}
             onClose={() => setShowTeacherStatusModal(false)}
-            onEditTeacher={(teacher) => {
+            onEditTeacher={(teacher, verifiedToken, verifiedPhone) => {
               setEditingTeacher(teacher);
+              setEditingVerifiedToken(verifiedToken);
+              setEditingVerifiedPhone(verifiedPhone);
               setShowTeacherModal(true);
             }}
             onOpenNewTeacherModal={() => {
